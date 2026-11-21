@@ -9,7 +9,7 @@ namespace Aforo.Api;
 /// <summary>Calendar feed and tokens, webhooks and deliveries, audit log.</summary>
 public static class ExtraEndpoints
 {
-    private sealed record CalendarClaims(string O, string T);
+    private sealed record CalendarClaims(string O, string T, string K = "calendar"); // K: purpose tag (review S8)
 
     private static readonly string[] AuditTypes = ["organization", "membership", "venue", "event", "booking", "webhook", "calendar_token"];
 
@@ -67,7 +67,7 @@ public static class ExtraEndpoints
             {
             }
         }
-        if (claims is null || claims.O != orgId)
+        if (claims is null || claims.K != "calendar" || claims.O != orgId)
         {
             throw ProblemException.NotFound();
         }
@@ -172,8 +172,8 @@ public static class ExtraEndpoints
         var (_, me) = await AforoApp.Member(db, r, r.Param("orgId")).ConfigureAwait(false);
         var w = await FindWebhook(db, r, me.OrgId, r.Param("webhookId")).ConfigureAwait(false);
         AforoApp.RequireRole(me, AforoApp.OwnerRole);
-        var ds = await db.WebhookDeliveries.Where(d => d.WebhookId == w.Id).OrderByDescending(d => d.Seq).ToListAsync(r.Ct).ConfigureAwait(false);
-        return Reply.Ok(200, app.Page(r, "deliveries:" + w.Id, ds, xs => xs.Select(Views.Delivery)));
+        var ds = db.WebhookDeliveries.Where(d => d.WebhookId == w.Id).OrderByDescending(d => d.Seq);
+        return Reply.Ok(200, await app.PageAsync(r, "deliveries:" + w.Id, ds, xs => Task.FromResult(xs.Select(Views.Delivery).Cast<JsonNode>())).ConfigureAwait(false));
     }
 
     /// <summary>One immediate attempt of the same delivery (spec §3.6): 202.</summary>
@@ -210,9 +210,9 @@ public static class ExtraEndpoints
         AforoApp.RequireRole(me, AforoApp.OwnerRole);
         var type = AforoApp.EnumParam(r, "resourceType", AuditTypes);
         var id = AforoApp.UuidParam(r, "resourceId");
-        var items = await db.AuditEntries.Where(a => a.OrgId == me.OrgId && (type == null || a.ResourceType == type) && (id == null || a.ResourceId == id))
-            .OrderByDescending(a => a.Seq).ToListAsync(r.Ct).ConfigureAwait(false);
-        return Reply.Ok(200, app.Page(r, "audit:" + me.OrgId, items, xs => xs.Select(Views.Audit)));
+        var items = db.AuditEntries.Where(a => a.OrgId == me.OrgId && (type == null || a.ResourceType == type) && (id == null || a.ResourceId == id))
+            .OrderByDescending(a => a.Seq);
+        return Reply.Ok(200, await app.PageAsync(r, "audit:" + me.OrgId, items, xs => Task.FromResult(xs.Select(Views.Audit).Cast<JsonNode>())).ConfigureAwait(false));
     }
 
     // ------------------------------------------------------------ operational

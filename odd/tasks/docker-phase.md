@@ -12,8 +12,8 @@ Runner: `docker compose up -d --wait && make conformance`
 ## Tasks
 | ID | Task | Specs | Route | Status | Commit |
 |---|---|---|---|---|---|
-| D1 | SQL Server 2022 provider wiring: `rowversion` token, `datetimeoffset(3)`, migrations set for SqlServer + bundle, outbox claim with `UPDLOCK, READPAST`, `READ_COMMITTED_SNAPSHOT`; Testcontainers.MsSql integration tests (ADR 0004) | S1, S2 | inline | needs-miguel (authorize Docker; estimated RAM: 2.5 GB) | |
-| D2 | `compose.yaml` stack (API + SQL Server with `mem_limit: 2g` + webhook receiver); full conformance against it | S1, S2 | inline | needs-miguel (authorize Docker; estimated RAM: 3 GB) | |
+| D1 | SQL Server 2022 provider wiring: the `bigint` concurrency token kept (ADR 0004; a real `rowversion` means rewriting the bumps), `datetimeoffset(3)`, head-of-queue outbox lease (not a plain `READPAST` claim), migrations set for SqlServer + bundle, `UPDLOCK, READPAST` only when choosing among queue heads, `READ_COMMITTED_SNAPSHOT`; Testcontainers.MsSql integration tests (ADR 0004) | S1, S2 | inline | needs-miguel (authorize Docker; estimated RAM: 2.5 GB) | |
+| D2 | `compose.yaml` stack (API + SQL Server with `mem_limit: 2g` + webhook receiver u855 + healthchecks); full conformance against it. Test mode refuses non-loopback addresses by design, so the container needs an explicit opt-in for an isolated network (for example `AFORO_TEST_BIND_ANY=true`, honoured only together with test mode) before the suite can reach it | S1, S2 | inline | needs-miguel (authorize Docker; estimated RAM: 3 GB) | |
 | D3 | Chiseled image (`Dockerfile`), size, non-root, read-only filesystem, Trivy scan (0 High/Critical) | S1, S2 | inline | needs-miguel (authorize Docker; estimated RAM: 1 GB) | |
 | D4 | OWASP ZAP API scan against the compose stack (0 High) | S1 | inline | needs-miguel (authorize Docker; estimated RAM: 2 GB) | |
 | D5 | Native AOT inside the Linux image: EF Core compiled model + precompiled queries (experimental in EF Core 10), warnings summary (u710) | S1, S2 | inline | needs-miguel (authorize Docker; estimated RAM: 2 GB) | |

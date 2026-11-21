@@ -259,13 +259,13 @@ public sealed class AforoApp
 
     // ------------------------------------------------------------ pagination (spec §3.3)
 
-    private sealed record CursorPayload(string S, int O);
+    // K tags the purpose: one HMAC key signs cursors and calendar tokens (review S8).
+    private sealed record CursorPayload(string S, int O, string K = "page");
 
-    public JsonObject Page<T>(Req r, string scope, IReadOnlyList<T> items, Func<IEnumerable<T>, IEnumerable<JsonNode>> render)
+    /// <summary>The validated page window: limit 1..100 (default 20) and the offset of a cursor bound to scope and filters.</summary>
+    private (string Bound, int Offset, int Limit) Window(Req r, string scope)
     {
         ArgumentNullException.ThrowIfNull(r);
-        ArgumentNullException.ThrowIfNull(items);
-        ArgumentNullException.ThrowIfNull(render);
         var limit = 20;
         if (r.Query.TryGetValue("limit", out var raw))
         {
@@ -292,15 +292,38 @@ public sealed class AforoApp
             catch (JsonException)
             {
             }
-            if (c is null || c.S != bound || c.O < 0)
+            if (c is null || c.K != "page" || c.S != bound || c.O < 0)
             {
                 throw new ProblemException("invalid-cursor");
             }
             offset = c.O;
         }
+        return (bound, offset, limit);
+    }
+
+    private string? NextCursor(string bound, int offset) =>
+        Signer.Sign(JsonSerializer.SerializeToUtf8Bytes(new CursorPayload(bound, offset)));
+
+    /// <summary>Pages an in-memory list (small, bounded collections: orgs, members, venues, webhooks, events).</summary>
+    public JsonObject Page<T>(Req r, string scope, IReadOnlyList<T> items, Func<IEnumerable<T>, IEnumerable<JsonNode>> render)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(render);
+        var (bound, offset, limit) = Window(r, scope);
         var data = new JsonArray([.. render(items.Skip(offset).Take(limit))]);
-        string? next = offset + limit < items.Count ? Signer.Sign(JsonSerializer.SerializeToUtf8Bytes(new CursorPayload(bound, offset + limit))) : null;
-        return new JsonObject { ["data"] = data, ["nextCursor"] = next };
+        return new JsonObject { ["data"] = data, ["nextCursor"] = offset + limit < items.Count ? NextCursor(bound, offset + limit) : null };
+    }
+
+    /// <summary>Pages in SQL: only limit + 1 rows of an ordered query are read and rendered (growing tables, review C4/S3).</summary>
+    public async Task<JsonObject> PageAsync<T>(Req r, string scope, IQueryable<T> ordered, Func<List<T>, Task<IEnumerable<JsonNode>>> render)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        ArgumentNullException.ThrowIfNull(render);
+        var (bound, offset, limit) = Window(r, scope);
+        var rows = await ordered.Skip(offset).Take(limit + 1).ToListAsync(r.Ct).ConfigureAwait(false);
+        var more = rows.Count > limit;
+        var data = new JsonArray([.. await render(rows.Take(limit).ToList()).ConfigureAwait(false)]);
+        return new JsonObject { ["data"] = data, ["nextCursor"] = more ? NextCursor(bound, offset + limit) : null };
     }
 
     public static string? EnumParam(Req r, string name, params string[] allowed)

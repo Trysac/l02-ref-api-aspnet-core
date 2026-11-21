@@ -4,7 +4,7 @@
 
 ![conformance](https://img.shields.io/badge/aforo%20conformance-344%2F344-brightgreen)
 ![coverage](https://img.shields.io/badge/coverage-96%25-brightgreen)
-![mutation](https://img.shields.io/badge/mutation-84%25-brightgreen)
+![mutation](https://img.shields.io/badge/mutation%20(domain)-84%25-brightgreen)
 ![dotnet](https://img.shields.io/badge/.NET-10%20LTS-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
@@ -33,22 +33,26 @@ contra el build publicado, cinco rondas ([ADR 0001](docs/adr/0001-optimistic-con
 
 | Escenario | Reintentos optimistas por ronda | Fallbacks por ronda | p99 de reserva | Invariantes |
 |---|---|---|---|---|
-| 300 clientes, un evento de 50 asientos | 1.476 | 294 de 300 | ≈ 3,0 s | exactas: 50 confirmadas, 25 en espera, 225 llenas |
+| 300 clientes, un evento de 50 asientos | 1.474 | 293 de 300 | ≈ 3,0 s | exactas: 50 confirmadas, 25 en espera, 225 llenas |
 | los mismos 300 clientes en 300 eventos | 0 | 0 | ≈ 1,1 s | exactas |
 
-El optimismo gana cuando los escritores tocan filas distintas y pierde con claridad en una fila
-caliente: ahí el fallback de la ficha (un `UPDATE` condicional) decide casi todas las reservas, y
-los cinco intentos perdidos triplican la latencia de cola. Estas cifras son sobre el único escritor
-de SQLite (local-lite); las de SQL Server llegan con la fase Docker.
+Hay que leer las dos filas juntas. Ambas corren sobre el único escritor de SQLite (local-lite), así
+que la corrida repartida es la línea base: 300 escrituras en cola en una compuerta, sin conflictos,
+p99 de unos 1,1 s. Lo que añade la estampida es el costo del optimismo sobre una fila caliente: los
+snapshots envejecen mientras esperan la compuerta, se pierden cinco rondas de reintentos y el
+fallback de la ficha (un `UPDATE` condicional) decide el 98 % de las reservas. Si al optimismo le va
+mejor en SQL Server, con escritores concurrentes en vez de una compuerta, lo dirá el bench de la
+fase Docker (D6).
 
 ### JIT, ReadyToRun y AOT
 
 | Variante | Tamaño | Listo (mediana) | Funciona |
 |---|---|---|---|
-| JIT | 120,4 MB | 2.626 ms | sí |
-| ReadyToRun | 43,6 MB | 1.606 ms | sí |
+| JIT, portable | 120,4 MB | 2.159 ms | sí |
+| JIT, win-x64 | 24,3 MB | 2.143 ms | sí |
+| ReadyToRun, win-x64 | 43,6 MB | 1.614 ms | sí: 25 % más rápido en estar listo, el build de despliegue |
 | ReadyToRun + recorte | 78,5 MB | - | no: EF Core necesita reflexión |
-| Native AOT (51 advertencias) | 48,6 MB | - | no: EF Core necesita un modelo compilado |
+| Native AOT (51 advertencias) | 48,7 MB | - | no: EF Core necesita un modelo compilado |
 
 Detalles y motivos en el [ADR 0003](docs/adr/0003-aot-what-worked-and-what-did-not.md).
 
@@ -109,8 +113,9 @@ flowchart LR
 Todo el código y la documentación los escribió un agente de IA (Claude) en una sesión (100 %
 generado), a partir de las fichas R1, el contrato y el oráculo de referencia de la spec. Cada paso
 queda en [`devlog/`](devlog/) (tokens, tiempo, errores): ver
-[`docs/development-report.md`](docs/development-report.md). Las revisiones independientes están en
-[`docs/reviews/`](docs/reviews/). El dueño revisa los ADR marcados `revisable-por-miguel`.
+[`docs/development-report.md`](docs/development-report.md). Las revisiones independientes y su resolución están en
+[`docs/reviews/`](docs/reviews/); cada requisito de la ficha y su estado, en
+[`docs/sheet-coverage.md`](docs/sheet-coverage.md). El dueño revisa los ADR marcados `revisable-por-miguel`.
 
 ## Limitaciones
 

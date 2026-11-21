@@ -43,7 +43,10 @@ Where it differs from the sheet, and why:
 | `IProblemDetailsService`, `IExceptionHandler`, `.resx` | `ProblemCatalog` renders `problems.yaml` (en/es, q-ranked `Accept-Language`, issue #18) | the catalog is part of the contract |
 | `JwtBearer` | `TokenIssuer` on `Microsoft.IdentityModel.JsonWebTokens`, ES256 pinned, `kid`, forbidden headers, lifetime checked on business time | the fixed test clock must drive expiry; 401 must come after 413 and the per-IP limit |
 | `Microsoft.AspNetCore.RateLimiting` | `RateLimiter`: fixed windows with the contract's headers | the headers and the per-IP-then-per-user order are contract |
-| Output cache on availability (u509) | not used | availability must reflect a booking at once (race read-back); deferred, see ADR 0005 |
+| Output cache on availability (u509) | not used | cheap read, one replica, invalidation on the hottest write path; see ADR 0005 |
+| Idempotency as an `IEndpointFilter` | inside the booking use case (in-flight claim, record in the same transaction) | the record must be written in the booking's own transaction and replays must precede the optimistic loop |
+| ETag filter reading `RowVersion` | `Views.ETag(id, version)` from the public `version` column | the ETag must change on a no-op PATCH (oracle issue #7) and must not change when seats move |
+| u608 retry encapsulation, u609 decompression guard | the retry loop in `BookingEndpoints.Decide`; no request decompression is enabled, and the 64 KiB cap applies to the raw body | nothing to decompress, so no bomb to guard |
 | `IAuthorizationHandler` per tenant returning 404 | `AforoApp.Member` + `RequireRole` in each use case (404 for non-members, then 403) | precedence 404 → 403 is per use case |
 
 The sheet's policy report (u709) exists: `aforo policies` prints every route with its

@@ -8,7 +8,7 @@ SPEC_TAG ?= v1.0.0
 SPEC_REPO ?= $(if $(wildcard ../r1-aforo-spec/.git),../r1-aforo-spec,https://github.com/Trysac/r1-aforo-spec.git)
 TARGET ?= http://127.0.0.1:20280
 
-.PHONY: help setup spec spec-sync build up run seed test mutation ci e2e eval load bench measure policies report
+.PHONY: help setup spec spec-sync build up run seed test mutation ci e2e conformance eval load bench measure policies report
 
 help: ## List targets
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-10s %s
@@ -46,7 +46,7 @@ policies: build ## Regenerate docs/endpoint-policies.md (u709)
 ci: ## Full local validation (logs to devlog/ci.jsonl)
 	$(PY) scripts/run_ci.py ci
 
-e2e: ## Full conformance profile (300 clients, 500 examples per operation, Newman)
+e2e conformance: ## Full conformance profile (300 clients, 500 examples per operation, Newman)
 	$(PY) scripts/run_ci.py e2e
 
 eval: ## Acceptance layer only

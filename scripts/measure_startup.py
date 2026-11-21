@@ -29,6 +29,7 @@ RID = "win-x64" if os.name == "nt" else "linux-x64"
 PORT = 20290
 VARIANTS = {
     "jit": [],
+    "jit-rid": ["-r", RID, "--self-contained", "false"],  # same RID as ReadyToRun: isolates the precompilation
     "readytorun": ["-r", RID, "--self-contained", "false", "-p:PublishReadyToRun=true"],
     # Trimming and AOT surface IL2026/IL3050 warnings; they are counted, not hidden (u710).
     "readytorun-trimmed": ["-r", RID, "--self-contained", "true", "-p:PublishReadyToRun=true",

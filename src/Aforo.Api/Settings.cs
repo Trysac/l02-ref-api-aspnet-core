@@ -59,6 +59,12 @@ public sealed class Settings
     private static bool Loopback(string host) =>
         host == "localhost" || (IPAddress.TryParse(host, out var ip) && IPAddress.IsLoopback(ip));
 
+    /// <summary>Canonical text of an address (IPv4-mapped IPv6 as IPv4), so proxies match however Kestrel binds (review S5).</summary>
+    public static string NormalizeIp(string value) =>
+        IPAddress.TryParse(value, out var a)
+            ? (a.IsIPv4MappedToIPv6 ? a.MapToIPv4() : a).ToString()
+            : throw new InvalidOperationException($"AFORO_TRUSTED_PROXIES: '{value}' is not an IP address");
+
     public static Settings FromEnv(Func<string, string?>? getenv = null)
     {
         var env = getenv ?? Environment.GetEnvironmentVariable;
@@ -99,7 +105,8 @@ public sealed class Settings
             WebhookKey = EnvOrFile(env, "AFORO_WEBHOOK_SECRET_KEY"),
             TestMode = testMode,
             ClockFixed = clock,
-            TrustedProxies = (env("AFORO_TRUSTED_PROXIES") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(),
+            TrustedProxies = (env("AFORO_TRUSTED_PROXIES") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(NormalizeIp).ToHashSet(StringComparer.Ordinal),
             OtlpEndpoint = env("OTEL_EXPORTER_OTLP_ENDPOINT"),
         };
         if (s.TestMode)
@@ -130,6 +137,46 @@ public sealed class RateLimiter
 {
     private readonly ConcurrentDictionary<string, (long Start, int Used)> windows = new(StringComparer.Ordinal);
     private readonly Lock gate = new();
+    private long lastSweep = Stopwatch.GetTimestamp();
+
+    /// <summary>Drops windows that have expired, at most once a minute (review S1/C6: bounded memory).</summary>
+    private void Sweep(long now)
+    {
+        if (Stopwatch.GetElapsedTime(lastSweep, now).TotalSeconds < 60)
+        {
+            return;
+        }
+        lastSweep = now;
+        foreach (var (key, w) in windows)
+        {
+            if (Stopwatch.GetElapsedTime(w.Start, now).TotalSeconds >= 60)
+            {
+                windows.TryRemove(key, out _);
+            }
+        }
+    }
+
+    public int Count => windows.Count;
+
+    /// <summary>The rate-limit subject for an address: IPv6 clients by /64, the usual per-host allocation (review S1).</summary>
+    public static string Subject(string ip)
+    {
+        if (!IPAddress.TryParse(ip, out var a))
+        {
+            return ip;
+        }
+        if (a.IsIPv4MappedToIPv6)
+        {
+            return a.MapToIPv4().ToString();
+        }
+        if (a.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6)
+        {
+            return a.ToString();
+        }
+        var bytes = a.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return new IPAddress(bytes) + "/64";
+    }
 
     public RateDecision Hit(string policy, string subject, int quota, int windowSeconds = 60)
     {
@@ -140,6 +187,7 @@ public sealed class RateLimiter
         bool allowed;
         lock (gate)
         {
+            Sweep(now);
             (start, used) = windows.TryGetValue(key, out var w) ? w : (now, 0);
             if (Stopwatch.GetElapsedTime(start, now).TotalSeconds >= windowSeconds)
             {

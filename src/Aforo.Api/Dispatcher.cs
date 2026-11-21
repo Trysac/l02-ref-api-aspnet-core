@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Data.Common;
 using System.Net;
 using System.Net.Sockets;
 using Aforo.Infrastructure;
@@ -111,6 +113,9 @@ public sealed class Dispatcher : BackgroundService
 
     private sealed record Job(WebhookDelivery Delivery, string Url, string? Secret);
 
+    /// <summary>Attempts that are running; shutdown waits for them (review C1).</summary>
+    private readonly ConcurrentDictionary<Task, byte> running = new();
+
     /// <summary>Starts every due attempt that fits in the free slots; wait = true waits for them (tests).</summary>
     public async Task<int> Dispatch(CancellationToken ct, bool wait = true)
     {
@@ -123,7 +128,24 @@ public sealed class Dispatcher : BackgroundService
         List<WebhookDelivery> due;
         await using (var db = app.Store.NewContext())
         {
-            var pending = await db.WebhookDeliveries.Where(d => d.Status == "pending").OrderBy(d => d.Seq).ToListAsync(ct).ConfigureAwait(false);
+            // Only the queue columns: bodies are read after the lease (review C3).
+            var pending = await db.WebhookDeliveries.Where(d => d.Status == "pending").OrderBy(d => d.Seq)
+                .Select(d => new WebhookDelivery
+                {
+                    Id = d.Id,
+                    Seq = d.Seq,
+                    WebhookId = d.WebhookId,
+                    OrgId = d.OrgId,
+                    ResourceId = d.ResourceId,
+                    DueUnixMs = d.DueUnixMs,
+                    LeaseUntilUnixMs = d.LeaseUntilUnixMs,
+                    EventType = d.EventType,
+                    PayloadId = d.PayloadId,
+                    TraceId = d.TraceId,
+                    Status = d.Status,
+                    Body = Array.Empty<byte>(),
+                })
+                .ToListAsync(ct).ConfigureAwait(false);
             // Heads of each (subscription, resource) queue keep commit order (issue #14).
             due = [.. pending.GroupBy(d => (d.WebhookId, d.ResourceId)).Select(g => g.First())
                 .Where(d => d.DueUnixMs <= nowMs && d.LeaseUntilUnixMs < nowMs).OrderBy(d => d.Seq)];
@@ -136,7 +158,7 @@ public sealed class Dispatcher : BackgroundService
             {
                 job = await LeaseAsync(d, ct).ConfigureAwait(false);
             }
-            catch (DbUpdateException e)
+            catch (DbException e)
             {
                 app.Log.LogWarning(e, "webhook lease failed for {Delivery}", d.Id);
                 continue;
@@ -146,24 +168,60 @@ public sealed class Dispatcher : BackgroundService
                 continue;
             }
             await slots.WaitAsync(ct).ConfigureAwait(false);
-            started.Add(Task.Run(async () =>
-            {
-                try
-                {
-                    var status = job.Secret is null ? 0 : await SendAsync(job, ct).ConfigureAwait(false);
-                    await RecordAsync(job.Delivery.Id, status, CancellationToken.None).ConfigureAwait(false);
-                }
-                finally
-                {
-                    slots.Release();
-                }
-            }, CancellationToken.None));
+            var task = Task.Run(() => RunAttempt(job), CancellationToken.None);
+            running[task] = 0;
+            _ = task.ContinueWith(t => running.TryRemove(t, out _), TaskScheduler.Default);
+            started.Add(task);
         }
         if (wait)
         {
             await Task.WhenAll(started).ConfigureAwait(false);
         }
         return started.Count;
+    }
+
+    /// <summary>
+    /// One attempt. It is not cancelled by shutdown (the HTTP timeout bounds it and StopAsync
+    /// waits), and nothing escapes: a send failure is status 0, a failure to record clears the
+    /// lease so the delivery is retried instead of being re-sent with no attempt counted (C1, C2).
+    /// </summary>
+    private async Task RunAttempt(Job job)
+    {
+        try
+        {
+            int status;
+            try
+            {
+                status = job.Secret is null ? 0 : await SendAsync(job, CancellationToken.None).ConfigureAwait(false);
+            }
+#pragma warning disable CA1031 // any failure of one attempt is a failed attempt
+            catch (Exception e)
+#pragma warning restore CA1031
+            {
+                app.Log.LogWarning(e, "webhook attempt {Delivery} failed unexpectedly", job.Delivery.Id);
+                status = 0;
+            }
+            try
+            {
+                await RecordAsync(job.Delivery.Id, status, CancellationToken.None).ConfigureAwait(false);
+            }
+#pragma warning disable CA1031
+            catch (Exception e)
+#pragma warning restore CA1031
+            {
+                app.Log.LogError(e, "webhook attempt {Delivery} could not be recorded", job.Delivery.Id);
+            }
+        }
+        finally
+        {
+            slots.Release();
+        }
+    }
+
+    public override async Task StopAsync(CancellationToken cancellationToken)
+    {
+        await base.StopAsync(cancellationToken).ConfigureAwait(false);
+        await Task.WhenAll(running.Keys).WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Round-robin across organizations, so one tenant's dead endpoints cannot take every slot.</summary>
@@ -195,16 +253,20 @@ public sealed class Dispatcher : BackgroundService
             return null;
         }
         var w = await db.WebhookSubscriptions.AsNoTracking().FirstOrDefaultAsync(x => x.Id == d.WebhookId, ct).ConfigureAwait(false);
-        if (w is null)
+        if (w is null || !w.Active)
         {
+            // A missing or inactive subscription: the delivery fails now instead of being re-leased forever (C11).
+            await db.WebhookDeliveries.Where(x => x.Id == d.Id).ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.Status, "failed").SetProperty(x => x.LeaseUntilUnixMs, 0L).SetProperty(x => x.NextAttemptAt, (DateTime?)null), ct).ConfigureAwait(false);
             return null;
         }
+        var full = await db.WebhookDeliveries.AsNoTracking().FirstAsync(x => x.Id == d.Id, ct).ConfigureAwait(false);
         var secret = app.Box.Open(w.SealedSecret); // null: a failed attempt that backs off, never a stuck queue
         if (secret is null)
         {
             app.Log.LogError("webhook {Webhook} secret cannot be opened (AFORO_WEBHOOK_SECRET_KEY changed?)", w.Id);
         }
-        return new Job(d, w.Url, secret);
+        return new Job(full, w.Url, secret);
     }, ct).ConfigureAwait(false);
 
     private async Task<int> SendAsync(Job job, CancellationToken ct)
@@ -228,7 +290,9 @@ public sealed class Dispatcher : BackgroundService
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException)
         {
-            app.Log.LogWarning("webhook attempt {Delivery} to {Url} failed: {Error}", job.Delivery.Id, job.Url, e.GetBaseException().Message);
+            // Scheme, host and path only: a query string may carry the receiver's token (S13).
+            app.Log.LogWarning("webhook attempt {Delivery} to {Url} failed: {Error}", job.Delivery.Id,
+                Uri.TryCreate(job.Url, UriKind.Absolute, out var u) ? u.GetLeftPart(UriPartial.Path) : "(invalid url)", e.GetBaseException().Message);
             return 0;
         }
     }

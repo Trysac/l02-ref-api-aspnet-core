@@ -72,6 +72,20 @@ builder.Services.AddHostedService(_ => new Janitor(store, app.Clock, logger));
 
 var web = builder.Build();
 web.Lifetime.ApplicationStopping.Register(app.Drain);
+if (settings.TestMode)
+{
+    // Test mode serves tokens and a reset: only loopback Host names, against DNS rebinding (review S14).
+    web.Use(async (http, next) =>
+    {
+        var host = http.Request.Host.Host;
+        if (host is not ("127.0.0.1" or "localhost" or "[::1]" or "::1"))
+        {
+            http.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+        await next(http).ConfigureAwait(false);
+    });
+}
 web.Use(async (http, next) =>
 {
     // Every response carries both (spec §3.7).
@@ -199,7 +213,10 @@ internal static class Policies
     }
 }
 
-/// <summary>Purges expired idempotency records and refresh tokens every hour.</summary>
+/// <summary>
+/// Purges expired idempotency records and refresh tokens, and revoked families without tokens,
+/// every hour. Deliveries and audit entries are history the API lists, so they stay.
+/// </summary>
 internal sealed class Janitor(Store store, IClock clock, ILogger log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -213,7 +230,10 @@ internal sealed class Janitor(Store store, IClock clock, ILogger log) : Backgrou
                 {
                     var now = clock.Now;
                     await db.IdempotencyRecords.Where(x => x.ExpiresAt <= now).ExecuteDeleteAsync(stoppingToken).ConfigureAwait(false);
-                    return await db.RefreshTokens.Where(x => x.ExpiresAt <= now).ExecuteDeleteAsync(stoppingToken).ConfigureAwait(false);
+                    await db.RefreshTokens.Where(x => x.ExpiresAt <= now).ExecuteDeleteAsync(stoppingToken).ConfigureAwait(false);
+                    // A revoked family with no token left can never be presented again (review C12).
+                    return await db.RevokedFamilies.Where(f => !db.RefreshTokens.Any(t => t.FamilyId == f.FamilyId))
+                        .ExecuteDeleteAsync(stoppingToken).ConfigureAwait(false);
                 }, stoppingToken).ConfigureAwait(false);
             }
             catch (Exception e) when (e is not OperationCanceledException)

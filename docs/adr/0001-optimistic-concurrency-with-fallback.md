@@ -51,19 +51,24 @@ Measured with `scripts/measure_race.py` (5 rounds, published build, SQLite local
 
 | Scenario | Retries per round | Fallbacks per round | p99 booking | Invariants |
 |---|---|---|---|---|
-| Stampede: 300 clients on one 50-seat event (`race.json`) | 1,476 | 294 of 300 | ≈ 3.0 s | exact in every round |
-| Spread: the same 300 clients on 300 events (`race-spread.json`) | 0 | 0 | ≈ 1.1 s | exact in every round |
+| Spread, the baseline: the same 300 clients on 300 events (`race-spread.json`) | 0 | 0 | ≈ 1.1 s | exact in every round |
+| Stampede: 300 clients on one 50-seat event (`race.json`) | 1,474 | 293 of 300 | ≈ 3.0 s | exact in every round |
 
-- Good: the invariants hold in both scenarios and in the suite's race layer (5/5), and the cost of
-  optimism is visible instead of hidden: under a stampede on one row the optimistic path almost
-  never wins, so 98 % of bookings are decided by the fallback after 5 wasted attempts. When writers
-  touch different rows (the common case: many events, mostly reads) it commits first time, with
-  zero retries and no lock held while deciding.
-- Bad: under extreme contention optimism costs about 3× the latency of the spread case (5 rounds
-  of stale reads and jitter before the fallback). That is the sheet's predicted outcome.
-- On SQLite every write is serialized by the gate, so "lost the race" means "another write
-  committed between my read and my turn". On SQL Server, with row versioning and concurrent
-  writers, retries should be fewer and the fallback rarer; that comparison is docker-phase D6.
+How to read it (review A3): both runs queue every write on SQLite's single gate, so the spread run's
+1.1 s p99 is queueing, not concurrency control. The stampede's extra cost is what optimism adds on
+one hot row: each snapshot goes stale while it waits for the gate (even an `event-full` refusal
+needs a fresh stamp), five attempts are lost, and the fallback decides.
+
+- Good: the invariants hold in both scenarios and in the suite's race layer (5/5), and the cost is
+  visible instead of hidden: on one hot row 98 % of bookings are decided by the fallback after 5
+  lost attempts. When writers touch different rows (many events, mostly reads) the optimistic path
+  commits first time, with zero retries and no lock held while deciding.
+- Bad: on the hot row the latency is about 2.7× the queueing baseline. That is the sheet's
+  predicted outcome, amplified by the gate.
+- On SQLite "lost the race" means "another write committed between my read and my turn". On SQL
+  Server, with concurrent writers instead of a gate, the retry and fallback counts can differ in
+  either direction; the strategy verdict waits for docker-phase D6, and the local numbers are not
+  presented as one.
 
 ## Validation
 

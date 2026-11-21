@@ -19,10 +19,11 @@ warnings (u710); if AOT is not viable, measure ReadyToRun plus trimming. The com
 
 ## Considered options
 
-1. JIT, framework-dependent (the default publish).
-2. ReadyToRun, framework-dependent (`-r win-x64 -p:PublishReadyToRun=true`).
-3. ReadyToRun + trimming, self-contained (`-p:PublishTrimmed=true`).
-4. Native AOT (`-p:PublishAot=true`).
+1. JIT, framework-dependent (the default publish, portable: native assets for every runtime).
+2. JIT, framework-dependent for one runtime (`-r win-x64`): the like-for-like baseline.
+3. ReadyToRun, framework-dependent (`-r win-x64 -p:PublishReadyToRun=true`).
+4. ReadyToRun + trimming, self-contained (`-p:PublishTrimmed=true`).
+5. Native AOT (`-p:PublishAot=true`).
 
 ## Measurements
 
@@ -33,10 +34,11 @@ the migration to a fresh SQLite file, loading the seed and one argon2id hash; wo
 
 | Variant | Publish | Trim/AOT warnings | Size without symbols | Ready (median) | Working set | Login |
 |---|---|---|---|---|---|---|
-| JIT | ok | 0 | 120.4 MB (all runtime identifiers' native assets) | 2,626 ms | 144 MB | 200 |
-| ReadyToRun | ok | 0 | 43.6 MB | **1,606 ms** | 125 MB | 200 |
+| JIT, portable | ok | 0 | 120.4 MB (native assets for every runtime) | 2,159 ms | 144 MB | 200 |
+| JIT, win-x64 | ok | 0 | **24.3 MB** | 2,143 ms | 147 MB | 200 |
+| ReadyToRun, win-x64 | ok | 0 | 43.6 MB | **1,614 ms** | 124 MB | 200 |
 | ReadyToRun + trimmed | ok (warnings allowed) | 24 (IL2026, IL2104) | 78.5 MB | crashes at start | - | - |
-| Native AOT | ok (warnings allowed, MSVC linker via vswhere) | 51 (IL2026, IL3050, IL3002, IL3053, IL2104) | 48.6 MB | crashes at start | - | - |
+| Native AOT | ok (warnings allowed, MSVC linker via vswhere) | 51 (IL2026, IL3050, IL3002, IL3053, IL2104) | 48.7 MB | crashes at start | - | - |
 
 Why the last two crash: EF Core builds its model by reflection at run time. Native AOT stops with
 "Model building is not supported when publishing with NativeAOT. Use a compiled model."; the
@@ -48,17 +50,19 @@ EF Core 10, and replacing the reflection-based `JsonNode` serialization the warn
 
 ## Decision
 
-Ship **ReadyToRun** as the optimised build: 39 % faster to ready, 64 % smaller and 13 % less
-memory than JIT, with zero warnings and no behaviour change. Keep JIT as the default `dotnet
-publish` (simplest) and document both. Native AOT is a docker-phase experiment (D5) in the Linux
-image, where the chiseled base makes its size advantage matter.
+Use **ReadyToRun** for deployment (the `Dockerfile` publishes it): against the like-for-like JIT
+build for the same runtime it is 25 % faster to ready (2,143 to 1,614 ms) and uses 15 % less
+memory, at 1.8 times the size (24.3 to 43.6 MB, the precompiled code), with zero warnings and no
+behaviour change. Most of the portable build's 120 MB is native assets for other runtimes, which
+any RID-specific publish removes. CI tests the default JIT build, since behaviour is identical.
+Native AOT is a docker-phase experiment (D5) in the Linux image.
 
 ## Consequences
 
 - Good: an honest table: two variants that work, two that build and do not run, and the reason.
 - Bad: no AOT number for startup; the sheet's "JIT vs AOT" comparison stays open until D5.
-- The JIT size is inflated by native assets for every runtime identifier (SQLite and the SQL
-  Server client); a RID-specific publish removes them, which is most of ReadyToRun's size win.
+- "Ready" includes applying the migration to a fresh SQLite file, loading the seed and one argon2id
+  hash (the same work in every variant), so the gap is the code-loading part of startup.
 
 ## Validation
 

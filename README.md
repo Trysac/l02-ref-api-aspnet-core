@@ -4,7 +4,7 @@
 
 ![conformance](https://img.shields.io/badge/aforo%20conformance-344%2F344-brightgreen)
 ![coverage](https://img.shields.io/badge/coverage-96%25-brightgreen)
-![mutation](https://img.shields.io/badge/mutation-84%25-brightgreen)
+![mutation](https://img.shields.io/badge/mutation%20(domain)-84%25-brightgreen)
 ![dotnet](https://img.shields.io/badge/.NET-10%20LTS-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
@@ -33,22 +33,25 @@ published build, five rounds ([ADR 0001](docs/adr/0001-optimistic-concurrency-wi
 
 | Scenario | Optimistic retries per round | Fallbacks per round | p99 booking | Invariants |
 |---|---|---|---|---|
-| 300 clients, one 50-seat event | 1,476 | 294 of 300 | ≈ 3.0 s | exact: 50 confirmed, 25 waitlisted, 225 full |
+| 300 clients, one 50-seat event | 1,474 | 293 of 300 | ≈ 3.0 s | exact: 50 confirmed, 25 waitlisted, 225 full |
 | the same 300 clients on 300 events | 0 | 0 | ≈ 1.1 s | exact |
 
-Optimism wins when writers touch different rows and loses badly on one hot row: there the sheet's
-fallback (a conditional `UPDATE`) decides almost every booking, and the five lost attempts triple
-the tail latency. These figures are on SQLite's single writer (local-lite); SQL Server numbers
-come with the docker phase.
+Read the two rows together. Both run on SQLite's single writer (local-lite), so the spread run is
+the baseline: 300 writes queued on one gate, no conflicts, p99 about 1.1 s. What the stampede adds
+is the cost of optimism on one hot row: snapshots go stale while waiting for the gate, five rounds
+of retries are lost, and the sheet's fallback (a conditional `UPDATE`) decides 98 % of the
+bookings. Whether optimism fares better on SQL Server, with concurrent writers instead of a gate,
+is the docker phase's bench (D6).
 
 ### JIT, ReadyToRun and AOT
 
 | Variant | Size | Ready (median) | Works |
 |---|---|---|---|
-| JIT | 120.4 MB | 2,626 ms | yes |
-| ReadyToRun | 43.6 MB | 1,606 ms | yes |
+| JIT, portable | 120.4 MB | 2,159 ms | yes |
+| JIT, win-x64 | 24.3 MB | 2,143 ms | yes |
+| ReadyToRun, win-x64 | 43.6 MB | 1,614 ms | yes: 25 % faster to ready, the deployment build |
 | ReadyToRun + trimmed | 78.5 MB | - | no: EF Core needs reflection |
-| Native AOT (51 warnings) | 48.6 MB | - | no: EF Core needs a compiled model |
+| Native AOT (51 warnings) | 48.7 MB | - | no: EF Core needs a compiled model |
 
 Details and the reasons in [ADR 0003](docs/adr/0003-aot-what-worked-and-what-did-not.md).
 
@@ -108,7 +111,8 @@ flowchart LR
 All code and docs were written by an AI coding agent (Claude) in one session (100 % generated),
 from the R1 sheets, the contract and the spec's reference oracle. Every step is logged in
 [`devlog/`](devlog/) (tokens, time, errors): see [`docs/development-report.md`](docs/development-report.md).
-Independent agent reviews are in [`docs/reviews/`](docs/reviews/). The owner reviews the ADRs
+Independent agent reviews and their resolution are in [`docs/reviews/`](docs/reviews/); every
+sheet requirement and its status is in [`docs/sheet-coverage.md`](docs/sheet-coverage.md). The owner reviews the ADRs
 marked `revisable-por-miguel`.
 
 ## Limitations

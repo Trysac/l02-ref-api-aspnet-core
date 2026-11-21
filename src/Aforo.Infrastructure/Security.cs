@@ -125,19 +125,25 @@ public static class PasswordHasher
     private const int Lanes = 1;
     private static readonly SemaphoreSlim Slots = new(4, 4);
 
-    private static byte[] Derive(string password, byte[] salt, int memory, int iterations, int lanes, int length)
+    private static byte[] Compute(string password, byte[] salt, int memory, int iterations, int lanes, int length)
     {
-        Slots.Wait();
+        using var argon = new Argon2id(Encoding.UTF8.GetBytes(password))
+        {
+            Salt = salt,
+            MemorySize = memory,
+            Iterations = iterations,
+            DegreeOfParallelism = lanes,
+        };
+        return argon.GetBytes(length);
+    }
+
+    /// <summary>Request paths wait for a slot asynchronously, so a login burst never parks pool threads (review S2/C5).</summary>
+    private static async Task<byte[]> DeriveAsync(string password, byte[] salt, int memory, int iterations, int lanes, int length, CancellationToken ct)
+    {
+        await Slots.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            using var argon = new Argon2id(Encoding.UTF8.GetBytes(password))
-            {
-                Salt = salt,
-                MemorySize = memory,
-                Iterations = iterations,
-                DegreeOfParallelism = lanes,
-            };
-            return argon.GetBytes(length);
+            return Compute(password, salt, memory, iterations, lanes, length);
         }
         finally
         {
@@ -145,15 +151,21 @@ public static class PasswordHasher
         }
     }
 
-    public static string Hash(string password)
+    private static string Phc(byte[] salt, byte[] hash) => string.Create(CultureInfo.InvariantCulture,
+        $"$argon2id$v=19$m={Memory},t={Iterations},p={Lanes}${Convert.ToBase64String(salt).TrimEnd('=')}${Convert.ToBase64String(hash).TrimEnd('=')}");
+
+    /// <summary>Synchronous form for start-up (the seed hash).</summary>
+    public static string Hash(string password) => HashAsync(password, CancellationToken.None).GetAwaiter().GetResult();
+
+    public static async Task<string> HashAsync(string password, CancellationToken ct)
     {
         var salt = RandomNumberGenerator.GetBytes(16);
-        var hash = Derive(password, salt, Memory, Iterations, Lanes, 32);
-        return string.Create(CultureInfo.InvariantCulture,
-            $"$argon2id$v=19$m={Memory},t={Iterations},p={Lanes}${Convert.ToBase64String(salt).TrimEnd('=')}${Convert.ToBase64String(hash).TrimEnd('=')}");
+        return Phc(salt, await DeriveAsync(password, salt, Memory, Iterations, Lanes, 32, ct).ConfigureAwait(false));
     }
 
-    public static bool Verify(string phc, string password)
+    public static bool Verify(string phc, string password) => VerifyAsync(phc, password, CancellationToken.None).GetAwaiter().GetResult();
+
+    public static async Task<bool> VerifyAsync(string phc, string password, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(phc);
         var parts = phc.Split('$');
@@ -167,20 +179,21 @@ public static class PasswordHasher
         {
             return false;
         }
+        byte[] salt, want;
         try
         {
-            var salt = Convert.FromBase64String(Pad(parts[4]));
-            var want = Convert.FromBase64String(Pad(parts[5]));
-            if (want.Length is 0 or > 64)
-            {
-                return false;
-            }
-            return CryptographicOperations.FixedTimeEquals(Derive(password, salt, m, t, p, want.Length), want);
+            salt = Convert.FromBase64String(Pad(parts[4]));
+            want = Convert.FromBase64String(Pad(parts[5]));
         }
         catch (FormatException)
         {
             return false;
         }
+        if (want.Length is 0 or > 64)
+        {
+            return false;
+        }
+        return CryptographicOperations.FixedTimeEquals(await DeriveAsync(password, salt, m, t, p, want.Length, ct).ConfigureAwait(false), want);
     }
 
     private static string Pad(string b64) => b64 + new string('=', (4 - (b64.Length % 4)) % 4);
@@ -289,8 +302,8 @@ public static class Crypto
         .. new[]
         {
             "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12",
-            "192.0.0.0/24", "192.0.2.0/24", "192.168.0.0/16", "198.18.0.0/15", "198.51.100.0/24",
-            "203.0.113.0/24", "224.0.0.0/4", "240.0.0.0/4", "::/96", "::1/128", "::ffff:0:0/96", "64:ff9b::/96",
+            "192.0.0.0/24", "192.0.2.0/24", "192.88.99.0/24", "192.168.0.0/16", "198.18.0.0/15", "198.51.100.0/24",
+            "203.0.113.0/24", "224.0.0.0/4", "240.0.0.0/4", "::/96", "::1/128", "::ffff:0:0/96", "::ffff:0:0:0/96", "64:ff9b::/96",
             "64:ff9b:1::/48", "100::/64", "2001::/32", "2001:db8::/32", "2002::/16", "fc00::/7", "fe80::/10",
             "fec0::/10", "ff00::/8",
         }.Select(c =>

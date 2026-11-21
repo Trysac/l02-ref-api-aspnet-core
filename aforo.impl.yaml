@@ -16,7 +16,8 @@ stack:
     - { name: opentelemetry, version: "1.21.0" }
     - { name: yamldotnet, version: "18.1.0" }
     - { name: xunit-v3, version: "4.0.3" }
-database: { name: sqlserver, version: "2022" }
+# Graded on SQLite (local-lite, ADR 0004); SQL Server 2022 is the production design (docker-phase D1).
+database: { name: sqlite, version: "3" }
 concurrencyStrategy:
   name: optimistic-version-retry
   adr: docs/adr/0001-optimistic-concurrency-with-fallback.md
@@ -27,4 +28,4 @@ commands:
   test: make test
   conformance: make e2e
   bench: make bench # stampede measurement (scripts/measure_race.py); the SQL Server bench is docker-phase D6
-port: 8080
+port: 8080 # the app's default AFORO_PORT; make up and the suite use 20280 (block 20200-20299)

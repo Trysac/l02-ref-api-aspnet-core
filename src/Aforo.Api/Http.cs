@@ -105,7 +105,8 @@ public static partial class HttpPipeline
     {
         ArgumentNullException.ThrowIfNull(http);
         ArgumentNullException.ThrowIfNull(trusted);
-        var peer = http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var remote = http.Connection.RemoteIpAddress;
+        var peer = remote is null ? "unknown" : (remote.IsIPv4MappedToIPv6 ? remote.MapToIPv4() : remote).ToString();
         var xff = http.Request.Headers["X-Forwarded-For"].ToString();
         if (!trusted.Contains(peer) || xff.Length == 0)
         {
@@ -113,13 +114,14 @@ public static partial class HttpPipeline
         }
         foreach (var hop in xff.Split(',').Select(h => h.Trim()).Reverse())
         {
-            if (!IPAddress.TryParse(hop, out _))
+            if (!IPAddress.TryParse(hop, out var parsed))
             {
                 return peer;
             }
-            if (!trusted.Contains(hop))
+            var canonical = (parsed.IsIPv4MappedToIPv6 ? parsed.MapToIPv4() : parsed).ToString();
+            if (!trusted.Contains(canonical))
             {
-                return hop;
+                return canonical;
             }
         }
         return peer;
@@ -187,7 +189,7 @@ public static partial class HttpPipeline
             }
             if (route.IpLimit is { } policy)
             {
-                var d = app.Limiter.Hit(policy, r.Ip, IpQuota[policy]);
+                var d = app.Limiter.Hit(policy, RateLimiter.Subject(r.Ip), IpQuota[policy]);
                 rate = d.Headers;
                 if (!d.Allowed)
                 {

@@ -35,7 +35,7 @@ public static class AuthEndpoints
     public static async Task<Reply> Register(AforoApp app, Req r)
     {
         var data = r.Validated("RegisterRequest");
-        var hash = PasswordHasher.Hash(data["password"]!.GetValue<string>()); // outside the write gate
+        var hash = await PasswordHasher.HashAsync(data["password"]!.GetValue<string>(), r.Ct).ConfigureAwait(false); // outside the write gate
         return await app.Tx(r, async (db, _) =>
         {
             var email = data["email"]!.GetValue<string>();
@@ -69,7 +69,7 @@ public static class AuthEndpoints
             u = await read.Users.FirstOrDefaultAsync(x => x.EmailLower == email, r.Ct).ConfigureAwait(false);
         }
         // Equal work for an unknown email; argon2 runs outside the write gate.
-        var match = PasswordHasher.Verify(u?.PasswordHash ?? app.SeedHash, data["password"]!.GetValue<string>());
+        var match = await PasswordHasher.VerifyAsync(u?.PasswordHash ?? app.SeedHash, data["password"]!.GetValue<string>(), r.Ct).ConfigureAwait(false);
         if (u is null || !match)
         {
             throw new ProblemException("invalid-credentials");

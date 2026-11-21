@@ -49,12 +49,13 @@ Mapping to SQL Server 2022 (docker-phase task D1):
 
 | Local-lite (SQLite) | SQL Server 2022 |
 |---|---|
-| `ConcurrencyStamp` concurrency token (bumped by `SaveChangesAsync`) | `rowversion` column, `IsRowVersion()` |
+| `ConcurrencyStamp`: a `long` concurrency token the application bumps (`SaveChangesAsync`, and the fallback's `ExecuteUpdate`) | the same `bigint` token, so the use cases do not change; a database-generated `rowversion` (`byte[]`, cannot be set) would need the manual bumps removed and the fallback not to touch the stamp, so it is not used (review A1) |
 | one write gate | concurrent transactions, `READ_COMMITTED_SNAPSHOT ON` |
-| lease column on `WebhookDeliveries` | `SELECT TOP (n) … WITH (UPDLOCK, READPAST, ROWLOCK)` |
+| lease column on the head of each (subscription, resource) queue | the same head-of-queue lease; a plain `TOP (n) … WITH (UPDLOCK, READPAST)` would skip a locked head and send a later delivery of the same resource first, breaking spec §3.6 order (review A8), so `READPAST` only applies to choosing among heads |
 | `DateTime` UTC + converter | `datetimeoffset(3)` |
 | `Migrations/` for SQLite | a second migrations set for the SqlServer provider + bundle in CI |
 | xUnit in-process tests | Testcontainers.MsSql integration tests |
+| unique-index violation (only reachable with concurrent writers) | mapped to `409 booking-exists`, not a 500 (already in the code) |
 
 ## Consequences
 

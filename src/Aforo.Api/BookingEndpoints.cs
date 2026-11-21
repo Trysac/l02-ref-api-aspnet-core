@@ -21,10 +21,8 @@ public static class BookingEndpoints
         var e = await AforoApp.VisibleEvent(db, me, r.Param("eventId"), r.Ct).ConfigureAwait(false);
         AforoApp.RequireRole(me, AforoApp.StaffRoles);
         var status = AforoApp.EnumParam(r, "status", Statuses);
-        var items = (await db.Bookings.Where(b => b.EventId == e.Id && (status == null || b.Status == status)).ToListAsync(r.Ct).ConfigureAwait(false))
-            .OrderBy(b => b.CreatedAt).ThenBy(b => b.Seq).ToList();
-        var rendered = await Views.BookingsAsync(db, items, r.Ct).ConfigureAwait(false);
-        return Reply.Ok(200, app.Page(r, "bookings:" + e.Id, rendered, xs => xs.Select(x => x.DeepClone())));
+        var items = db.Bookings.Where(b => b.EventId == e.Id && (status == null || b.Status == status)).OrderBy(b => b.CreatedAt).ThenBy(b => b.Seq);
+        return Reply.Ok(200, await app.PageAsync(r, "bookings:" + e.Id, items, async xs => (IEnumerable<JsonNode>)await Views.BookingsAsync(db, xs, r.Ct).ConfigureAwait(false)).ConfigureAwait(false));
     }
 
     private static Reply Replay(IdempotencyRecord rec)
@@ -90,6 +88,42 @@ public static class BookingEndpoints
         }
         try
         {
+            return Count(app, await Decide(app, r, userId, eventId, key, hash, seats).ConfigureAwait(false));
+        }
+        catch (DbUpdateException e) when (e is not DbUpdateConcurrencyException && e.GetBaseException().Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase))
+        {
+            // The filtered unique index (RN-02) caught what the snapshot could not: on concurrent
+            // SQL Server transactions this is the last line, and it is a 409, not a 500 (review A1).
+            throw new ProblemException("booking-exists");
+        }
+        finally
+        {
+            app.InFlight.Release(userId, key);
+        }
+    }
+
+    /// <summary>Counts each booking outcome once, after its transaction committed (review C9/A11).</summary>
+    private static Reply Count(AforoApp app, Reply reply)
+    {
+        if (reply.Headers?.ContainsKey("Idempotency-Replayed") == true)
+        {
+            return reply;
+        }
+        var outcome = reply.Status == 201 && reply.Raw is { } raw
+            ? JsonNode.Parse(raw)?["status"]?.GetValue<string>() ?? "created"
+            : reply.Status == 409 && reply.Raw is { } p ? JsonNode.Parse(p)?["code"]?.GetValue<string>() switch
+            {
+                "event-full" => "full",
+                { } code => code,
+                null => "conflict",
+            } : "other";
+        app.Metrics.Booking(outcome);
+        return reply;
+    }
+
+    private static async Task<Reply> Decide(AforoApp app, Req r, string userId, string eventId, string key, string hash, int seats)
+    {
+        {
             for (var attempt = 1; attempt <= MaxOptimisticAttempts; attempt++)
             {
                 try
@@ -104,10 +138,6 @@ public static class BookingEndpoints
             }
             app.Metrics.Fallback(); // the sheet's fallback: retries exhausted, conditional UPDATE (ADR 0001)
             return await Fallback(app, r, userId, eventId, key, hash, seats).ConfigureAwait(false);
-        }
-        finally
-        {
-            app.InFlight.Release(userId, key);
         }
     }
 
@@ -143,7 +173,7 @@ public static class BookingEndpoints
                 {
                     throw new DbUpdateConcurrencyException("stale snapshot");
                 }
-                return Record(app, db, r, userId, key, hash, new ProblemException(outcome));
+                return await Record(app, db, r, userId, key, hash, new ProblemException(outcome)).ConfigureAwait(false);
             }
             db.Events.Attach(snapshot); // EF Core checks ConcurrencyStamp = original in the UPDATE
             if (outcome == BookingStatus.Confirmed)
@@ -169,12 +199,12 @@ public static class BookingEndpoints
             var e = await db.Events.AsNoTracking().FirstAsync(x => x.Id == eventId, r.Ct).ConfigureAwait(false);
             if (!Rules.Bookable(e.Status, e.Start, app.Now))
             {
-                return Record(app, db, r, userId, key, hash, new ProblemException("event-not-bookable"));
+                return await Record(app, db, r, userId, key, hash, new ProblemException("event-not-bookable")).ConfigureAwait(false);
             }
             if (await db.Bookings.AnyAsync(b => b.EventId == eventId && b.UserId == userId &&
                 (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.Waitlisted || b.Status == BookingStatus.CheckedIn), r.Ct).ConfigureAwait(false))
             {
-                return Record(app, db, r, userId, key, hash, new ProblemException("booking-exists"));
+                return await Record(app, db, r, userId, key, hash, new ProblemException("booking-exists")).ConfigureAwait(false);
             }
             var status = BookingStatus.Confirmed;
             var rows = await db.Events.Where(x => x.Id == eventId && x.Status == EventStatus.Published && x.SeatsTaken + seats <= x.Capacity)
@@ -182,15 +212,13 @@ public static class BookingEndpoints
             if (rows == 0)
             {
                 status = BookingStatus.Waitlisted;
-                rows = await db.Events.Where(x => x.Id == eventId && x.Status == EventStatus.Published && x.WaitlistEnabled && x.WaitlistTaken + seats <= (x.Capacity + 1) / 2)
+                rows = await db.Events.Where(x => x.Id == eventId && x.Status == EventStatus.Published && x.WaitlistEnabled && x.WaitlistTaken + seats <= (x.Capacity + 1) / 2) // = Rules.WaitlistCapacity (RN-03), inlined so EF translates it
                     .ExecuteUpdateAsync(s => s.SetProperty(x => x.WaitlistTaken, x => x.WaitlistTaken + seats).SetProperty(x => x.ConcurrencyStamp, x => x.ConcurrencyStamp + 1), r.Ct).ConfigureAwait(false);
                 if (rows == 0)
                 {
-                    app.Metrics.Booking("full");
-                    return Record(app, db, r, userId, key, hash, new ProblemException("event-full"));
+                    return await Record(app, db, r, userId, key, hash, new ProblemException("event-full")).ConfigureAwait(false);
                 }
             }
-            app.Metrics.Booking("fallback");
             return await Insert(app, db, r, st, e, userId, key, hash, seats, status).ConfigureAwait(false);
         });
 
@@ -216,25 +244,24 @@ public static class BookingEndpoints
         var wire = Views.Booking(b, positions);
         app.Audit(db, r, e.OrgId, "booking.create", "booking", b.Id, JsonPatch.Creation(wire));
         await app.Emit(db, r, st, e.OrgId, "booking." + status, b.Id, new JsonObject { ["booking"] = wire }).ConfigureAwait(false);
-        app.Metrics.Booking(status);
         var body = JsonSerializer.SerializeToUtf8Bytes(wire, Json.Options);
         var location = $"{AforoApp.ApiBase}/orgs/{e.OrgId}/bookings/{b.Id}";
-        SaveRecord(app, db, userId, key, hash, 201, body, null, location);
+        await SaveRecord(app, db, userId, key, hash, 201, body, null, location, r.Ct).ConfigureAwait(false);
         return new Reply(201, Raw: body, Media: "application/json",
             Headers: new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Location"] = location });
     }
 
     /// <summary>Business rejections are 409 and recorded, so replays answer them too (RN-05).</summary>
-    private static Reply Record(AforoApp app, AforoDb db, Req r, string userId, string key, string hash, ProblemException p)
+    private static async Task<Reply> Record(AforoApp app, AforoDb db, Req r, string userId, string key, string hash, ProblemException p)
     {
         var reply = HttpPipeline.ProblemReply(app, p, r);
-        SaveRecord(app, db, userId, key, hash, reply.Status, reply.Raw!, r.Lang, null);
+        await SaveRecord(app, db, userId, key, hash, reply.Status, reply.Raw!, r.Lang, null, r.Ct).ConfigureAwait(false);
         return reply;
     }
 
-    private static void SaveRecord(AforoApp app, AforoDb db, string userId, string key, string hash, int status, byte[] body, string? lang, string? location)
+    private static async Task SaveRecord(AforoApp app, AforoDb db, string userId, string key, string hash, int status, byte[] body, string? lang, string? location, CancellationToken ct)
     {
-        db.IdempotencyRecords.Where(x => x.UserId == userId && x.Key == key).ExecuteDelete(); // an expired one, if any
+        await db.IdempotencyRecords.Where(x => x.UserId == userId && x.Key == key).ExecuteDeleteAsync(ct).ConfigureAwait(false); // an expired one, if any
         db.IdempotencyRecords.Add(new IdempotencyRecord
         {
             UserId = userId,
@@ -331,9 +358,8 @@ public static class BookingEndpoints
         await using var db = app.Store.NewContext();
         var (_, me) = await AforoApp.Member(db, r, r.Param("orgId")).ConfigureAwait(false);
         var status = AforoApp.EnumParam(r, "status", Statuses);
-        var items = (await db.Bookings.Where(b => b.OrgId == me.OrgId && b.UserId == r.UserId && (status == null || b.Status == status)).ToListAsync(r.Ct).ConfigureAwait(false))
-            .OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Seq).ToList();
-        var rendered = await Views.BookingsAsync(db, items, r.Ct).ConfigureAwait(false);
-        return Reply.Ok(200, app.Page(r, $"mybookings:{me.OrgId}:{r.UserId}", rendered, xs => xs.Select(x => x.DeepClone())));
+        var items = db.Bookings.Where(b => b.OrgId == me.OrgId && b.UserId == r.UserId && (status == null || b.Status == status))
+            .OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Seq);
+        return Reply.Ok(200, await app.PageAsync(r, $"mybookings:{me.OrgId}:{r.UserId}", items, async xs => (IEnumerable<JsonNode>)await Views.BookingsAsync(db, xs, r.Ct).ConfigureAwait(false)).ConfigureAwait(false));
     }
 }

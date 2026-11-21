@@ -34,8 +34,10 @@ toolchains, no global installs and a local CI that every push runs.
   at most 4 hashes at once).
 - **Rate limits**: in-memory fixed windows (ADR 0002). Shared limits across replicas need a store
   (docker phase).
-- **Output cache**: not used. `GET availability` must show a booking at once, and tag
-  invalidation would only pay off with replicas and real read traffic; deferred.
+- **Output cache**: not used. Tag invalidation on booking would keep it fresh, so freshness is not
+  the reason: availability is already cheap (one row by primary key, ETag-able), local-lite has
+  one replica and no read traffic worth caching, and the invalidation would have to run inside the
+  booking's write transaction on the hottest path. Revisit with replicas and the bench (D6).
 - **Observability**: OpenTelemetry 1.21 metrics with the Prometheus exporter at `/metrics`
   (public, like the contract's health endpoints); tracing to OTLP only when
   `OTEL_EXPORTER_OTLP_ENDPOINT` is set. Custom meters: requests, latency, booking outcomes,

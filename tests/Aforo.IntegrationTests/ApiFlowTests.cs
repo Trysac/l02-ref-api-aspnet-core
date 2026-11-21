@@ -27,6 +27,9 @@ public sealed class ApiFlowTests(AforoFactory factory)
         Assert.Equal(405, trace.Status);
         Assert.Equal("GET", trace.Header("Allow"));
 
+        var rebound = await api.Get("/healthz", headers: new Dictionary<string, string> { ["Host"] = "attacker.example" });
+        Assert.Equal(400, rebound.Status); // test mode answers loopback Host names only
+
         var unknown = await api.Get("/nope");
         Assert.Equal(404, unknown.Status);
         Assert.Equal("application/problem+json", unknown.Message.Content.Headers.ContentType!.MediaType);
@@ -233,7 +236,14 @@ public sealed class ApiFlowTests(AforoFactory factory)
         var bookingId = first.Json["id"]!.GetValue<string>();
         Assert.Equal(200, (await api.Get($"{Seed.Org}/bookings/{bookingId}", member)).Status);
         Assert.Equal(200, (await api.Get($"{Seed.Org}/me/bookings?status=confirmed", member)).Status);
-        Assert.Equal(200, (await api.Get($"{Seed.Org}/events/{Seed.Open}/bookings?limit=2", staff)).Status);
+        var page1 = await api.Get($"{Seed.Org}/events/{Seed.Open}/bookings?limit=2", staff);
+        Assert.Equal(2, page1.Json["data"]!.AsArray().Count);
+        var page2 = await api.Get($"{Seed.Org}/events/{Seed.Open}/bookings?limit=2&cursor=" + page1.Json["nextCursor"]!.GetValue<string>(), staff);
+        Assert.Equal(200, page2.Status);
+        Assert.NotEqual(page1.Json["data"]![0]!["id"]!.GetValue<string>(), page2.Json["data"]![0]!["id"]!.GetValue<string>());
+        // A cursor is bound to its scope and filters, and to its purpose.
+        Assert.Equal(400, (await api.Get($"{Seed.Org}/events/{Seed.Open}/bookings?limit=2&status=confirmed&cursor=" + page1.Json["nextCursor"]!.GetValue<string>(), staff)).Status);
+        Assert.Equal(200, (await api.Get($"{Seed.Org}/me/bookings?limit=1", member)).Status);
         Assert.Equal(403, (await api.Get($"{Seed.Org}/events/{Seed.Open}/bookings", member)).Status);
         var csv = await api.Get($"{Seed.Org}/events/{Seed.Open}/bookings.csv", staff);
         Assert.Equal(200, csv.Status);
@@ -337,9 +347,10 @@ public sealed class ApiFlowTests(AforoFactory factory)
         Assert.Equal(204, await Delete($"{Seed.Org}/webhooks/{badId}", owner));
         Assert.Equal(404, (await api.Get($"{Seed.Org}/webhooks/{badId}", owner)).Status);
 
-        var audit = await api.Get(Seed.Org + "/audit?limit=5", owner);
+        var audit = await api.Get(Seed.Org + "/audit?limit=2", owner);
         Assert.Equal(200, audit.Status);
-        Assert.NotEmpty(audit.Json["data"]!.AsArray());
+        Assert.Equal(2, audit.Json["data"]!.AsArray().Count);
+        Assert.Equal(200, (await api.Get(Seed.Org + "/audit?limit=2&cursor=" + audit.Json["nextCursor"]!.GetValue<string>(), owner)).Status);
         Assert.Equal(403, (await api.Get(Seed.Org + "/audit", member)).Status);
     }
 

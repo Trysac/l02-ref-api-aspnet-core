@@ -185,6 +185,25 @@ public sealed class DomainAndContractTests
     }
 
     [Fact]
+    public void Rate_limit_subjects_group_ipv6_by_64_and_unmap_ipv4()
+    {
+        Assert.Equal("2001:db8:1:2::/64", RateLimiter.Subject("2001:db8:1:2:aaaa:bbbb:cccc:dddd"));
+        Assert.Equal(RateLimiter.Subject("2001:db8:1:2::1"), RateLimiter.Subject("2001:db8:1:2::ffff"));
+        Assert.Equal("10.0.0.5", RateLimiter.Subject("::ffff:10.0.0.5"));
+        Assert.Equal("10.0.0.5", RateLimiter.Subject("10.0.0.5"));
+        Assert.Equal("unknown", RateLimiter.Subject("unknown"));
+        Assert.Equal("10.0.0.5", Settings.NormalizeIp("::ffff:10.0.0.5"));
+        Assert.Throws<InvalidOperationException>(() => Settings.NormalizeIp("not-an-ip"));
+        var trusted = Settings.FromEnv(k => k switch
+        {
+            "AFORO_TEST_MODE" => "true",
+            "AFORO_TRUSTED_PROXIES" => "::ffff:10.0.0.1",
+            _ => null,
+        }).TrustedProxies;
+        Assert.Contains("10.0.0.1", trusted);
+    }
+
+    [Fact]
     public void Dispatcher_is_fair_across_organizations()
     {
         static WebhookDelivery D(string org, long seq) => new() { Id = $"{org}{seq}", OrgId = org, Seq = seq, WebhookId = "w", EventType = "x", PayloadId = "p", ResourceId = $"r{seq}", Body = [], TraceId = "t", Status = "pending" };

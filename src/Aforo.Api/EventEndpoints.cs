@@ -68,11 +68,19 @@ public static class EventEndpoints
         }
         var e = new Event
         {
-            Id = AforoApp.NewId(), OrgId = me.OrgId, VenueId = venue.Id, Title = data["title"]!.GetValue<string>(),
-            Description = data["description"]?.GetValue<string>(), Start = start, End = end,
-            Capacity = (int)data["capacity"]!.GetValue<double>(), WaitlistEnabled = data["waitlistEnabled"]?.GetValue<bool>() ?? false,
+            Id = AforoApp.NewId(),
+            OrgId = me.OrgId,
+            VenueId = venue.Id,
+            Title = data["title"]!.GetValue<string>(),
+            Description = data["description"]?.GetValue<string>(),
+            Start = start,
+            End = end,
+            Capacity = (int)data["capacity"]!.GetValue<double>(),
+            WaitlistEnabled = data["waitlistEnabled"]?.GetValue<bool>() ?? false,
             CancellationWindowMinutes = (int)(data["cancellationWindowMinutes"]?.GetValue<double>() ?? 120),
-            Status = EventStatus.Draft, CreatedAt = app.Now, UpdatedAt = app.Now,
+            Status = EventStatus.Draft,
+            CreatedAt = app.Now,
+            UpdatedAt = app.Now,
         };
         db.Events.Add(e);
         app.Audit(db, r, me.OrgId, "event.create", "event", e.Id, JsonPatch.Creation(Views.Event(e, app.Now)));

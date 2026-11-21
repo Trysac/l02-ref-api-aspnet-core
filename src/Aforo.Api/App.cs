@@ -183,8 +183,15 @@ public sealed class AforoApp
         ArgumentNullException.ThrowIfNull(patch);
         db.AuditEntries.Add(new AuditEntry
         {
-            Id = NewId(), OrgId = orgId, At = Now, ActorId = system ? null : r.UserId, Action = action,
-            ResourceType = type, ResourceId = id, PatchJson = patch.ToJsonString(Json.Options), TraceId = r.TraceId,
+            Id = NewId(),
+            OrgId = orgId,
+            At = Now,
+            ActorId = system ? null : r.UserId,
+            Action = action,
+            ResourceType = type,
+            ResourceId = id,
+            PatchJson = patch.ToJsonString(Json.Options),
+            TraceId = r.TraceId,
         });
     }
 
@@ -208,13 +215,26 @@ public sealed class AforoApp
         {
             body ??= JsonSerializer.SerializeToUtf8Bytes(new JsonObject
             {
-                ["id"] = payloadId, ["type"] = eventType, ["occurredAt"] = Timestamps.Format(Now), ["orgId"] = orgId, ["data"] = data.DeepClone(),
+                ["id"] = payloadId,
+                ["type"] = eventType,
+                ["occurredAt"] = Timestamps.Format(Now),
+                ["orgId"] = orgId,
+                ["data"] = data.DeepClone(),
             }, Json.Options);
             db.WebhookDeliveries.Add(new WebhookDelivery
             {
-                Id = NewId(), WebhookId = w.Id, OrgId = orgId, EventType = eventType, PayloadId = payloadId, ResourceId = resourceId,
-                Body = body, TraceId = r.TraceId, Status = "pending", NextAttemptAt = Now,
-                DueUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), CreatedAt = Now,
+                Id = NewId(),
+                WebhookId = w.Id,
+                OrgId = orgId,
+                EventType = eventType,
+                PayloadId = payloadId,
+                ResourceId = resourceId,
+                Body = body,
+                TraceId = r.TraceId,
+                Status = "pending",
+                NextAttemptAt = Now,
+                DueUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                CreatedAt = Now,
             });
             st.Emitted = true;
         }

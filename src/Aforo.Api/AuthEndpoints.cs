@@ -17,12 +17,18 @@ public static class AuthEndpoints
         var refresh = Crypto.RandomToken(32);
         db.RefreshTokens.Add(new RefreshToken
         {
-            TokenHash = Crypto.Sha256Hex(refresh), UserId = u.Id, FamilyId = family ?? AforoApp.NewId(), ExpiresAt = app.Now + RefreshTtl,
+            TokenHash = Crypto.Sha256Hex(refresh),
+            UserId = u.Id,
+            FamilyId = family ?? AforoApp.NewId(),
+            ExpiresAt = app.Now + RefreshTtl,
         });
         return new JsonObject
         {
-            ["accessToken"] = app.Issuer.Issue(u.Id, app.Now), ["refreshToken"] = refresh, ["tokenType"] = "Bearer",
-            ["expiresIn"] = 900, ["user"] = Views.User(u),
+            ["accessToken"] = app.Issuer.Issue(u.Id, app.Now),
+            ["refreshToken"] = refresh,
+            ["tokenType"] = "Bearer",
+            ["expiresIn"] = 900,
+            ["user"] = Views.User(u),
         };
     }
 
@@ -40,9 +46,13 @@ public static class AuthEndpoints
             }
             var u = new User
             {
-                Id = AforoApp.NewId(), Email = email, EmailLower = email.ToLowerInvariant(),
-                DisplayName = data["displayName"]!.GetValue<string>(), Locale = data["locale"]?.GetValue<string>() ?? "en",
-                PasswordHash = hash, CreatedAt = app.Now,
+                Id = AforoApp.NewId(),
+                Email = email,
+                EmailLower = email.ToLowerInvariant(),
+                DisplayName = data["displayName"]!.GetValue<string>(),
+                Locale = data["locale"]?.GetValue<string>() ?? "en",
+                PasswordHash = hash,
+                CreatedAt = app.Now,
             };
             db.Users.Add(u);
             return Reply.Ok(201, TokenPair(app, db, u, null), NoStore);
@@ -197,8 +207,13 @@ public static class AuthEndpoints
             {
                 var u = new User
                 {
-                    Id = AforoApp.NewId(), Email = email, EmailLower = email, DisplayName = email.Split('@')[0], Locale = "en",
-                    PasswordHash = app.SeedHash, CreatedAt = app.Now,
+                    Id = AforoApp.NewId(),
+                    Email = email,
+                    EmailLower = email,
+                    DisplayName = email.Split('@')[0],
+                    Locale = "en",
+                    PasswordHash = app.SeedHash,
+                    CreatedAt = app.Now,
                 };
                 db.Users.Add(u);
                 db.Memberships.Add(new Membership { OrgId = orgId, UserId = u.Id, Role = role, CreatedAt = app.Now });

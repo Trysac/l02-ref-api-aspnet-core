@@ -76,47 +76,86 @@ public static class SeedLoader
         var clock = Timestamps.Parse(seed.Clock);
         db.Users.AddRange(seed.Users.Select(u => new User
         {
-            Id = u.Id, Email = u.Email, EmailLower = u.Email.ToLowerInvariant(), DisplayName = u.DisplayName,
-            Locale = u.Locale, PasswordHash = passwordHash, CreatedAt = clock,
+            Id = u.Id,
+            Email = u.Email,
+            EmailLower = u.Email.ToLowerInvariant(),
+            DisplayName = u.DisplayName,
+            Locale = u.Locale,
+            PasswordHash = passwordHash,
+            CreatedAt = clock,
         }));
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         db.Organizations.AddRange(seed.Organizations.Select(o => new Organization
         {
-            Id = o.Id, Name = o.Name, Slug = o.Slug, Locale = o.Locale, CreatedAt = Timestamps.Parse(o.CreatedAt),
+            Id = o.Id,
+            Name = o.Name,
+            Slug = o.Slug,
+            Locale = o.Locale,
+            CreatedAt = Timestamps.Parse(o.CreatedAt),
         }));
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         db.Memberships.AddRange(seed.Memberships.Select(m => new Membership
         {
-            OrgId = m.OrgId, UserId = m.UserId, Role = m.Role, CreatedAt = Timestamps.Parse(m.CreatedAt),
+            OrgId = m.OrgId,
+            UserId = m.UserId,
+            Role = m.Role,
+            CreatedAt = Timestamps.Parse(m.CreatedAt),
         }));
         db.Venues.AddRange(seed.Venues.Select(v => new Venue
         {
-            Id = v.Id, OrgId = v.OrgId, Name = v.Name, Address = v.Address, TimeZone = v.Timezone,
-            CreatedAt = Timestamps.Parse(v.CreatedAt), UpdatedAt = Timestamps.Parse(v.UpdatedAt),
+            Id = v.Id,
+            OrgId = v.OrgId,
+            Name = v.Name,
+            Address = v.Address,
+            TimeZone = v.Timezone,
+            CreatedAt = Timestamps.Parse(v.CreatedAt),
+            UpdatedAt = Timestamps.Parse(v.UpdatedAt),
         }));
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         var seated = seed.Bookings.Where(b => Rules.Seated(b.Status)).GroupBy(b => b.EventId).ToDictionary(g => g.Key, g => g.Sum(b => b.Seats));
         var waiting = seed.Bookings.Where(b => b.Status == BookingStatus.Waitlisted).GroupBy(b => b.EventId).ToDictionary(g => g.Key, g => g.Sum(b => b.Seats));
         db.Events.AddRange(seed.Events.Select(e => new Event
         {
-            Id = e.Id, OrgId = e.OrgId, VenueId = e.VenueId, Title = e.Title, Description = e.Description,
-            Start = Timestamps.Parse(e.Start), End = Timestamps.Parse(e.End), Capacity = e.Capacity,
-            WaitlistEnabled = e.WaitlistEnabled, CancellationWindowMinutes = e.CancellationWindowMinutes,
-            Status = e.Status, SeatsTaken = seated.GetValueOrDefault(e.Id), WaitlistTaken = waiting.GetValueOrDefault(e.Id),
-            CreatedAt = Timestamps.Parse(e.CreatedAt), UpdatedAt = Timestamps.Parse(e.UpdatedAt),
+            Id = e.Id,
+            OrgId = e.OrgId,
+            VenueId = e.VenueId,
+            Title = e.Title,
+            Description = e.Description,
+            Start = Timestamps.Parse(e.Start),
+            End = Timestamps.Parse(e.End),
+            Capacity = e.Capacity,
+            WaitlistEnabled = e.WaitlistEnabled,
+            CancellationWindowMinutes = e.CancellationWindowMinutes,
+            Status = e.Status,
+            SeatsTaken = seated.GetValueOrDefault(e.Id),
+            WaitlistTaken = waiting.GetValueOrDefault(e.Id),
+            CreatedAt = Timestamps.Parse(e.CreatedAt),
+            UpdatedAt = Timestamps.Parse(e.UpdatedAt),
         }));
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         db.Bookings.AddRange(seed.Bookings.Select(b => new Booking
         {
-            Id = b.Id, OrgId = b.OrgId, EventId = b.EventId, UserId = b.UserId, Seats = b.Seats, Status = b.Status,
-            CreatedAt = Timestamps.Parse(b.CreatedAt), UpdatedAt = Timestamps.Parse(b.UpdatedAt),
+            Id = b.Id,
+            OrgId = b.OrgId,
+            EventId = b.EventId,
+            UserId = b.UserId,
+            Seats = b.Seats,
+            Status = b.Status,
+            CreatedAt = Timestamps.Parse(b.CreatedAt),
+            UpdatedAt = Timestamps.Parse(b.UpdatedAt),
             CancelledAt = b.CancelledAt is null ? null : Timestamps.Parse(b.CancelledAt),
             CheckedInAt = b.CheckedInAt is null ? null : Timestamps.Parse(b.CheckedInAt),
         }));
         db.WebhookSubscriptions.AddRange(seed.WebhookSubscriptions.Select(w => new WebhookSubscription
         {
-            Id = w.Id, OrgId = w.OrgId, Url = w.Url, EventsJson = JsonSerializer.Serialize(w.Events),
-            Description = w.Description, SealedSecret = seal(w.Secret), Active = w.Active, CreatedAt = Timestamps.Parse(w.CreatedAt),
+            Id = w.Id,
+            OrgId = w.OrgId,
+            Url = w.Url,
+            EventsJson = JsonSerializer.Serialize(w.Events),
+            Description = w.Description,
+            SealedSecret = seal(w.Secret),
+            Active = w.Active,
+            CreatedAt = Timestamps.Parse(w.CreatedAt),
         }));
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
     }

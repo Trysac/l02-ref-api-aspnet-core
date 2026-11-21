@@ -197,8 +197,14 @@ public static class BookingEndpoints
     {
         var b = new Booking
         {
-            Id = AforoApp.NewId(), OrgId = e.OrgId, EventId = e.Id, UserId = userId, Seats = seats, Status = status,
-            CreatedAt = app.Now, UpdatedAt = app.Now,
+            Id = AforoApp.NewId(),
+            OrgId = e.OrgId,
+            EventId = e.Id,
+            UserId = userId,
+            Seats = seats,
+            Status = status,
+            CreatedAt = app.Now,
+            UpdatedAt = app.Now,
         };
         db.Bookings.Add(b);
         var positions = status == BookingStatus.Waitlisted ? await Views.Positions(db, e.Id, r.Ct).ConfigureAwait(false) : new Dictionary<string, int>(StringComparer.Ordinal);
@@ -230,8 +236,14 @@ public static class BookingEndpoints
         db.IdempotencyRecords.Where(x => x.UserId == userId && x.Key == key).ExecuteDelete(); // an expired one, if any
         db.IdempotencyRecords.Add(new IdempotencyRecord
         {
-            UserId = userId, Key = key, BodyHash = hash, Status = status, ResponseBody = body, ContentLanguage = lang,
-            Location = location, ExpiresAt = app.Now + IdempotencyTtl,
+            UserId = userId,
+            Key = key,
+            BodyHash = hash,
+            Status = status,
+            ResponseBody = body,
+            ContentLanguage = lang,
+            Location = location,
+            ExpiresAt = app.Now + IdempotencyTtl,
         });
     }
 

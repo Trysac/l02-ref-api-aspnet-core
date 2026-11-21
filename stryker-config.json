@@ -1,0 +1,21 @@
+{
+  "stryker-config": {
+    "project": "Aforo.Domain.csproj",
+    "test-projects": [
+      "Aforo.UnitTests.csproj"
+    ],
+    "configuration": "Release",
+    "reporters": [
+      "progress",
+      "json",
+      "markdown"
+    ],
+    "thresholds": {
+      "high": 85,
+      "low": 70,
+      "break": 70
+    },
+    "concurrency": 4,
+    "test-runner": "mtp"
+  }
+}

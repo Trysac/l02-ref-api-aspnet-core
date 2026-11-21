@@ -24,7 +24,9 @@ public static class ExtraEndpoints
         app.Audit(db, r, me.OrgId, "calendar_token.create", "calendar_token", t.Id, JsonPatch.Creation(rep));
         return Reply.Ok(201, new JsonObject
         {
-            ["id"] = t.Id, ["token"] = token, ["url"] = $"{AforoApp.ApiBase}/orgs/{me.OrgId}/calendar.ics?token={token}",
+            ["id"] = t.Id,
+            ["token"] = token,
+            ["url"] = $"{AforoApp.ApiBase}/orgs/{me.OrgId}/calendar.ics?token={token}",
             ["createdAt"] = Timestamps.Format(t.CreatedAt),
         }, "Cache-Control", "no-store");
     });
@@ -126,9 +128,13 @@ public static class ExtraEndpoints
             var secret = "whsec_" + Crypto.RandomHex(32);
             var w = new WebhookSubscription
             {
-                Id = AforoApp.NewId(), OrgId = me.OrgId, Url = data["url"]!.GetValue<string>(),
+                Id = AforoApp.NewId(),
+                OrgId = me.OrgId,
+                Url = data["url"]!.GetValue<string>(),
                 EventsJson = JsonSerializer.Serialize(data["events"]!.AsArray().Select(x => x!.GetValue<string>())),
-                Description = data["description"]?.GetValue<string>(), SealedSecret = app.Box.Seal(secret), CreatedAt = app.Now,
+                Description = data["description"]?.GetValue<string>(),
+                SealedSecret = app.Box.Seal(secret),
+                CreatedAt = app.Now,
             };
             db.WebhookSubscriptions.Add(w);
             var wire = Views.Webhook(w);
@@ -227,7 +233,8 @@ public static class ExtraEndpoints
             ["status"] = ok ? "ok" : "down",
             ["checks"] = new JsonObject
             {
-                ["store"] = store ? "ok" : "down", ["outbox"] = outbox ? "ok" : "down",
+                ["store"] = store ? "ok" : "down",
+                ["outbox"] = outbox ? "ok" : "down",
                 ["version"] = typeof(AforoApp).Assembly.GetName().Version?.ToString() ?? "dev",
             },
         });

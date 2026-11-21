@@ -16,7 +16,7 @@ import shutil
 import subprocess
 import sys
 import time
-import xml.etree.ElementTree as ET  # parses our own Gradle/JUnit reports only
+import xml.etree.ElementTree as ET  # parses our own JUnit reports only
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,32 +25,27 @@ from tools import env as tool_env, find  # noqa: E402
 
 LIMA = dt.timezone(dt.timedelta(hours=-5))
 PY = [sys.executable]
-EXE = ".exe" if os.name == "nt" else ""
-BIN = f"bin/aforo{EXE}"
-LDFLAGS = "-s -w -X github.com/Trysac/l04-ref-api-go-gin/internal/api.Version=" + (
-    os.environ.get("AFORO_VERSION") or "dev")
-
 Step = tuple[str, list[str]]
 
 
-def go(*args: str) -> list[str]:
-    return ["go", *args]
+def dotnet(*args: str) -> list[str]:
+    return ["dotnet", *args]
 
 
-BUILD: Step = ("build", go("build", "-trimpath", "-ldflags", LDFLAGS, "-o", BIN, "./cmd/aforo"))
+VERSION = os.environ.get("AFORO_VERSION") or "1.0.0-dev"
+BUILD: Step = ("publish", dotnet("publish", "src/Aforo.Api", "-c", "Release", "-o", "bin/aforo",
+                                 f"-p:Version={VERSION}", "-v", "q"))
 
 TARGETS: dict[str, list[Step]] = {
     "ci": [
-        ("gofmt", [*PY, "scripts/gofmt_check.py"]),
-        ("vet", go("vet", "./...")),
-        ("vet-docker", go("vet", "-tags", "docker", "./...")),  # docker-phase code must compile
-        ("fuzz", [*PY, "scripts/fuzz.py", "--seconds", "5"]),
-        ("lint", ["golangci-lint", "run", "./..."]),
-        ("sqlc-drift", [*PY, "scripts/sqlc_check.py"]),
-        ("unit-and-coverage", [*PY, "scripts/gotest.py"]),
+        ("format", dotnet("format", "Aforo.slnx", "--verify-no-changes", "-v", "q")),
+        ("build", dotnet("build", "Aforo.slnx", "-c", "Release", "-v", "q")),  # analyzers as errors
+        ("unit-and-coverage", [*PY, "scripts/dotnet_test.py", "--threshold", "85"]),
+        ("mutation", [*PY, "scripts/checks.py", "mutation"]),
         BUILD,
+        ("endpoint-policies", [*PY, "scripts/checks.py", "policies"]),
         ("conformance-fast", [*PY, "scripts/conformance.py", "--fast"]),
-        ("vulns", ["govulncheck", "./..."]),
+        ("vulns", [*PY, "scripts/checks.py", "vulns"]),
         ("secrets", ["gitleaks", "git", "--no-banner", "--redact", "."]),
     ],
     "e2e": [BUILD, ("conformance-full", [*PY, "scripts/conformance.py"])],
@@ -68,7 +63,7 @@ def _git(*args: str) -> str:
 
 def _junit_counts(since: float) -> tuple[int, int, int]:
     total = failed = skipped = 0
-    patterns = [ROOT / "reports" / "go", ROOT / "reports" / "conformance"]
+    patterns = [ROOT / "reports" / "dotnet", ROOT / "reports" / "conformance"]
     for folder in patterns:
         for report in folder.glob("*.xml"):
             if report.stat().st_mtime < since:

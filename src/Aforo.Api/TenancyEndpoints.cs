@@ -185,8 +185,13 @@ public static class TenancyEndpoints
         }
         var v = new Venue
         {
-            Id = AforoApp.NewId(), OrgId = me.OrgId, Name = data["name"]!.GetValue<string>(),
-            Address = data["address"]?.GetValue<string>(), TimeZone = tz, CreatedAt = app.Now, UpdatedAt = app.Now,
+            Id = AforoApp.NewId(),
+            OrgId = me.OrgId,
+            Name = data["name"]!.GetValue<string>(),
+            Address = data["address"]?.GetValue<string>(),
+            TimeZone = tz,
+            CreatedAt = app.Now,
+            UpdatedAt = app.Now,
         };
         db.Venues.Add(v);
         app.Audit(db, r, me.OrgId, "venue.create", "venue", v.Id, JsonPatch.Creation(Views.Venue(v)));

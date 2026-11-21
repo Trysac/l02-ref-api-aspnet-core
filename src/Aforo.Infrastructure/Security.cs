@@ -132,7 +132,10 @@ public static class PasswordHasher
         {
             using var argon = new Argon2id(Encoding.UTF8.GetBytes(password))
             {
-                Salt = salt, MemorySize = memory, Iterations = iterations, DegreeOfParallelism = lanes,
+                Salt = salt,
+                MemorySize = memory,
+                Iterations = iterations,
+                DegreeOfParallelism = lanes,
             };
             return argon.GetBytes(length);
         }

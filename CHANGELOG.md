@@ -16,7 +16,7 @@
   with a fair, leased `BackgroundService` dispatcher, HMAC signatures, SSRF guard per attempt,
   retries 1–32 min; audit log with JSON Patch; CSV export with injection escaping; iCal feed.
 - OpenTelemetry metrics with the Prometheus exporter, OTLP tracing when configured.
-- Tests: 49 unit, 10 integration (`WebApplicationFactory`) including a 300-task race; 96.7 % merged
+- Tests: 50 unit, 10 integration (`WebApplicationFactory`) including a 300-task race; 97.0 % merged
   line coverage (coverlet.MTP), 84.5 % mutation score (Stryker.NET), `dotnet format`, endpoint
   policy report (u709), vulnerable-package audit, gitleaks; `scripts/run_ci.py` and the pre-push gate.
 - Measurements: the 300-client stampede against its spread baseline (`make bench`), JIT vs

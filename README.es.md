@@ -3,7 +3,7 @@
 [English](README.md)
 
 ![conformance](https://img.shields.io/badge/aforo%20conformance-344%2F344-brightgreen)
-![coverage](https://img.shields.io/badge/coverage-96%25-brightgreen)
+![coverage](https://img.shields.io/badge/coverage-97%25-brightgreen)
 ![mutation](https://img.shields.io/badge/mutation%20(domain)-84%25-brightgreen)
 ![dotnet](https://img.shields.io/badge/.NET-10%20LTS-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
@@ -21,8 +21,8 @@ condicional cuando el optimismo deja de rendir. El costo de esa elección se mid
 |---|---|---|
 | Conformidad, perfil completo (aceptación, seguridad, webhooks, carrera, Schemathesis con 500 ejemplos por operación, Newman) | **344 / 344** | [`evidence/`](evidence/) |
 | Conformidad, perfil rápido (cada `ci`) | 246 / 246 | `devlog/ci.jsonl` |
-| Pruebas propias: 49 unitarias + 10 de integración, con una carrera de 300 tareas con `Parallel.ForEachAsync` | 59 / 59 | `make test` |
-| Cobertura de líneas (coverlet, unitarias + integración combinadas) | 96,7 % (umbral 85 %) | `reports/dotnet/coverage.json` |
+| Pruebas propias: 50 unitarias + 10 de integración, con una carrera de 300 tareas con `Parallel.ForEachAsync` | 60 / 60 | `make test` |
+| Cobertura de líneas (coverlet, unitarias + integración combinadas) | 97,0 % (umbral 85 %) | `reports/dotnet/coverage.json` |
 | Puntaje de mutación (Stryker.NET sobre el dominio) | 84,5 % (corte 70 %) | `make mutation` |
 | Informe de políticas por endpoint (u709): rutas cuya autenticación no coincide con el contrato | 0 de 48 | [`docs/endpoint-policies.md`](docs/endpoint-policies.md) |
 

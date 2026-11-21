@@ -80,7 +80,7 @@ def build() -> str:
     IMG.mkdir(parents=True, exist_ok=True)
     minutes = sum(s.get("minutes", 0) for s in sessions)
     tokens: Counter[str] = Counter()
-    measured = [s for s in sessions if s.get("token_source") == "ccusage"]
+    measured = [s for s in sessions if s.get("token_source") in ("ccusage", "transcript-usage")]
     for s in measured:
         tokens.update({k: v for k, v in s.get("tokens", {}).items() if isinstance(v, int)})
     cost = sum(s.get("cost_usd", 0) or 0 for s in measured)
@@ -127,12 +127,12 @@ def build() -> str:
         f"| Hours (wall clock) | {minutes / 60:.2f} |",
         f"| Tokens input / output | {tokens['input']:,} / {tokens['output']:,} |"
         if measured
-        else "| Tokens | unavailable (no ccusage reading) |",
+        else "| Tokens | unavailable (no measured reading) |",
         f"| Tokens cache creation / read | {tokens['cache_creation']:,} / "
         f"{tokens['cache_read']:,} |"
         if measured
         else "| Cache tokens | unavailable |",
-        f"| Cost (API-equivalent USD) | {cost:.2f} |" if measured else "| Cost | unavailable |",
+        f"| Cost (API-equivalent USD) | {cost:.2f} |" if measured and any(s.get("cost_usd") is not None for s in measured) else "| Cost | not computed |",
         f"| Errors logged | {len(errors)} |",
         f"| Mean minutes to fix | {statistics.mean(fix_minutes):.1f} |"
         if fix_minutes

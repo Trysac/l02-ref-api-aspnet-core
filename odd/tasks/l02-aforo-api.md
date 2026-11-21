@@ -29,10 +29,10 @@ Sources: `00a/01-planificacion/27b-portafolio-fichas/L02-ref-api-aspnet-core.md`
 | T5 | Optimistic bookings with retries and the conditional fallback, idempotency, waitlist, promotion | S3 | inline | done | 27a09da |
 | T6 | Outbox dispatcher, webhooks, audit, CSV, iCal, metrics, OTel | S4 | inline | done | 27a09da |
 | T7 | Conformance green (fast and full) | S7 | inline | done (fast 246/246, full 344/344) | 27a09da |
-| T8 | Unit and integration tests, own 300-task race, coverage, Stryker, format, policy report, vulnerable packages, CI runner | S7, S8 | inline | done (96.7 % lines, 84.5 % mutation, 0 policy gaps) | 1fca3d4 |
+| T8 | Unit and integration tests, own 300-task race, coverage, Stryker, format, policy report, vulnerable packages, CI runner | S7, S8 | inline | done (97.0 % lines, 84.5 % mutation, 0 policy gaps) | 1fca3d4, c89ceb3 |
 | T9 | EF Core migrations at start, bundle and drift check | S6 | inline | done | 183e4ec |
-| T10 | Measurements: stampede (retries, fallbacks, p99) and JIT/ReadyToRun/trimmed/AOT | S9 | inline | done (ADR 0001, ADR 0003) | |
-| T11 | README EN/ES, ADRs, manifests, reviews, release | S10, S11 | inline | in-progress | |
+| T10 | Measurements: stampede (retries, fallbacks, p99) and JIT/ReadyToRun/trimmed/AOT | S9 | inline | done (ADR 0001, ADR 0003) | 439609a, c89ceb3 |
+| T11 | README EN/ES, ADRs, manifests, reviews, release | S10, S11 | inline | done (reviews resolved, full 344/344 on c89ceb3, tag v1.0.0) | 439609a, c89ceb3 |
 | T12 | Review ADRs tagged revisable-por-miguel (0001-0005) | S10 | user | needs-miguel (accept or change each ADR) | |
 | T13 | Make the repository public when decided | S1 | user | needs-miguel (kept private by Miguel's instruction) | |
 
@@ -40,4 +40,5 @@ Sources: `00a/01-planificacion/27b-portafolio-fichas/L02-ref-api-aspnet-core.md`
 - L1 (2026-11-21) Request (Miguel, AskUserQuestion), verbatim: "Yes, L51 → L04 → L02 → L08".
 - L2 (2026-11-21) Toolchains approved by Miguel: Go, .NET, Ruby per project ("Yes, all three"); then sqlc, uv + Python 3.13 and the spec's npm packages ("Yes, all of them").
 - L3 (2026-11-21) Git identity decided by Miguel (AskUserQuestion), verbatim: "Keep the noreply" (repo-local `Miguel <id+Trysac@users.noreply.github.com>`).
+- L5 (2026-11-21) Open spec question for Miguel (review A10): RN-04 does not say what happens to `waitlistTaken` when an edit lowers capacity or disables the waitlist; L02 follows the oracle (only `capacity-below-taken`). Proposed issue on r1-aforo-spec, not opened by the agent.
 - L4 (2026-11-21) Sheet §13 risk confirmed by measurement: under a 300-client stampede on one event the optimistic path exhausts its retries for 294 of 300 bookings and the conditional fallback decides them; documented in ADR 0001 as a result.

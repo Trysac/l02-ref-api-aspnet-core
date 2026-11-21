@@ -1,5 +1,5 @@
 schema: mirador.v1
 code: "L02"
 name: Aforo API C# ASP.NET Core
-phase: F5
-phase_goal: "Reviews and release 1.0.0; publication and Docker phase wait on Miguel"
+phase: F6
+phase_goal: "Released 1.0.0; publication and Docker phase wait on Miguel"

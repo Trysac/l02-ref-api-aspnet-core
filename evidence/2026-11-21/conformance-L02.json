@@ -4,7 +4,7 @@
   "target": "http://127.0.0.1:20280",
   "specVersion": "1.0.0",
   "profile": "full",
-  "at": "2026-11-21T06:13:03-05:00",
+  "at": "2026-11-21T07:35:41-05:00",
   "ok": true,
   "totals": {
     "passed": 344,
@@ -159,7 +159,7 @@
       "passed": 54,
       "failed": 0,
       "skipped": [],
-      "seconds": 15.75,
+      "seconds": 16.33,
       "extra": {
         "files": 54,
         "assertions": 1417,
@@ -171,308 +171,308 @@
           "name": ".aforo-spec\\conformance\\hurl\\000-smoke-operational.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.24
+          "seconds": 0.273
         },
         {
           "id": "HURL-002",
           "name": ".aforo-spec\\conformance\\hurl\\001-test-fingerprint.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.204
+          "seconds": 0.231
         },
         {
           "id": "HURL-003",
           "name": ".aforo-spec\\conformance\\hurl\\002-test-reset-discards.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.931
+          "seconds": 0.956
         },
         {
           "id": "HURL-004",
           "name": ".aforo-spec\\conformance\\hurl\\010-auth-register.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.548
+          "seconds": 0.567
         },
         {
           "id": "HURL-005",
           "name": ".aforo-spec\\conformance\\hurl\\011-auth-login.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.61
+          "seconds": 0.624
         },
         {
           "id": "HURL-006",
           "name": ".aforo-spec\\conformance\\hurl\\012-auth-refresh-rotation.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.464
+          "seconds": 0.458
         },
         {
           "id": "HURL-007",
           "name": ".aforo-spec\\conformance\\hurl\\013-auth-logout.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.294
+          "seconds": 0.296
         },
         {
           "id": "HURL-008",
           "name": ".aforo-spec\\conformance\\hurl\\014-auth-jwt-rejected.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.31
+          "seconds": 0.3
         },
         {
           "id": "HURL-009",
           "name": ".aforo-spec\\conformance\\hurl\\020-tenancy-rn11-org.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.339
+          "seconds": 0.319
         },
         {
           "id": "HURL-010",
           "name": ".aforo-spec\\conformance\\hurl\\021-tenancy-rn11-resources.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.459
+          "seconds": 0.473
         },
         {
           "id": "HURL-011",
           "name": ".aforo-spec\\conformance\\hurl\\022-roles-member.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.371
+          "seconds": 0.376
         },
         {
           "id": "HURL-012",
           "name": ".aforo-spec\\conformance\\hurl\\023-roles-staff.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.335
+          "seconds": 0.34
         },
         {
           "id": "HURL-013",
           "name": ".aforo-spec\\conformance\\hurl\\024-error-precedence.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.479
+          "seconds": 0.481
         },
         {
           "id": "HURL-014",
           "name": ".aforo-spec\\conformance\\hurl\\030-rn01-draft.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.45
+          "seconds": 0.451
         },
         {
           "id": "HURL-015",
           "name": ".aforo-spec\\conformance\\hurl\\031-rn01-cancelled-finished.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.299
+          "seconds": 0.3
         },
         {
           "id": "HURL-016",
           "name": ".aforo-spec\\conformance\\hurl\\032-rn01-publish.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.445
+          "seconds": 0.447
         },
         {
           "id": "HURL-017",
           "name": ".aforo-spec\\conformance\\hurl\\033-rn02-booking-exists.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.726
+          "seconds": 0.748
         },
         {
           "id": "HURL-018",
           "name": ".aforo-spec\\conformance\\hurl\\034-rn03-confirmed.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.226
+          "seconds": 0.277
         },
         {
           "id": "HURL-019",
           "name": ".aforo-spec\\conformance\\hurl\\035-rn03-waitlisted.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.377
+          "seconds": 0.387
         },
         {
           "id": "HURL-020",
           "name": ".aforo-spec\\conformance\\hurl\\036-rn03-event-full.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.613
+          "seconds": 0.672
         },
         {
           "id": "HURL-021",
           "name": ".aforo-spec\\conformance\\hurl\\037-rn04-invariants.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.47
+          "seconds": 0.474
         },
         {
           "id": "HURL-022",
           "name": ".aforo-spec\\conformance\\hurl\\038-rn05-replay.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.215
+          "seconds": 0.217
         },
         {
           "id": "HURL-023",
           "name": ".aforo-spec\\conformance\\hurl\\039-rn05-recorded-statuses.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.389
+          "seconds": 0.469
         },
         {
           "id": "HURL-024",
           "name": ".aforo-spec\\conformance\\hurl\\040-rn06-promotion-fifo.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.155
+          "seconds": 0.215
         },
         {
           "id": "HURL-025",
           "name": ".aforo-spec\\conformance\\hurl\\041-rn06-skip-if-not-fits.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.312
+          "seconds": 0.495
         },
         {
           "id": "HURL-026",
           "name": ".aforo-spec\\conformance\\hurl\\042-rn06-capacity-raise.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.127
+          "seconds": 0.134
         },
         {
           "id": "HURL-027",
           "name": ".aforo-spec\\conformance\\hurl\\043-rn06-cancel-waitlisted.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.165
+          "seconds": 0.168
         },
         {
           "id": "HURL-028",
           "name": ".aforo-spec\\conformance\\hurl\\050-rn07-member-cancel.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.121
+          "seconds": 0.12
         },
         {
           "id": "HURL-029",
           "name": ".aforo-spec\\conformance\\hurl\\051-rn07-window-closed.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.257
+          "seconds": 0.265
         },
         {
           "id": "HURL-030",
           "name": ".aforo-spec\\conformance\\hurl\\060-rn08-check-in.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.236
+          "seconds": 0.243
         },
         {
           "id": "HURL-031",
           "name": ".aforo-spec\\conformance\\hurl\\061-rn08-window-closed.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.168
+          "seconds": 0.176
         },
         {
           "id": "HURL-032",
           "name": ".aforo-spec\\conformance\\hurl\\070-rn09-if-match.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.124
+          "seconds": 0.12
         },
         {
           "id": "HURL-033",
           "name": ".aforo-spec\\conformance\\hurl\\071-rn09-capacity-below-taken.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.11
+          "seconds": 0.117
         },
         {
           "id": "HURL-034",
           "name": ".aforo-spec\\conformance\\hurl\\072-rn09-not-editable.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.12
+          "seconds": 0.121
         },
         {
           "id": "HURL-035",
           "name": ".aforo-spec\\conformance\\hurl\\073-rn09-start-end.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.115
+          "seconds": 0.117
         },
         {
           "id": "HURL-036",
           "name": ".aforo-spec\\conformance\\hurl\\074-rn09-if-match-other-resources.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.172
+          "seconds": 0.177
         },
         {
           "id": "HURL-037",
           "name": ".aforo-spec\\conformance\\hurl\\080-rn10-cancel-event.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.187
+          "seconds": 0.182
         },
         {
           "id": "HURL-038",
           "name": ".aforo-spec\\conformance\\hurl\\081-rn10-checked-in-kept.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.241
+          "seconds": 0.244
         },
         {
           "id": "HURL-039",
           "name": ".aforo-spec\\conformance\\hurl\\100-rn12-audit-create.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.19
+          "seconds": 0.201
         },
         {
           "id": "HURL-040",
           "name": ".aforo-spec\\conformance\\hurl\\101-rn12-audit-promotion.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.135
+          "seconds": 0.13
         },
         {
           "id": "HURL-041",
           "name": ".aforo-spec\\conformance\\hurl\\110-rn13-csv.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.12
+          "seconds": 0.123
         },
         {
           "id": "HURL-042",
           "name": ".aforo-spec\\conformance\\hurl\\111-rn13-ical.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.175
+          "seconds": 0.163
         },
         {
           "id": "HURL-043",
           "name": ".aforo-spec\\conformance\\hurl\\120-rn14-i18n.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.135
+          "seconds": 0.136
         },
         {
           "id": "HURL-044",
           "name": ".aforo-spec\\conformance\\hurl\\121-problem-shape.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.158
+          "seconds": 0.162
         },
         {
           "id": "HURL-045",
@@ -486,63 +486,63 @@
           "name": ".aforo-spec\\conformance\\hurl\\131-conv-etag.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.128
+          "seconds": 0.129
         },
         {
           "id": "HURL-047",
           "name": ".aforo-spec\\conformance\\hurl\\132-conv-availability-304.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.119
+          "seconds": 0.117
         },
         {
           "id": "HURL-048",
           "name": ".aforo-spec\\conformance\\hurl\\140-conv-request-id.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.114
+          "seconds": 0.113
         },
         {
           "id": "HURL-049",
           "name": ".aforo-spec\\conformance\\hurl\\150-conv-rate-limit-login.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.633
+          "seconds": 0.617
         },
         {
           "id": "HURL-050",
           "name": ".aforo-spec\\conformance\\hurl\\160-conv-webhooks-api.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.19
+          "seconds": 0.193
         },
         {
           "id": "HURL-051",
           "name": ".aforo-spec\\conformance\\hurl\\170-conv-members.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.147
+          "seconds": 0.141
         },
         {
           "id": "HURL-052",
           "name": ".aforo-spec\\conformance\\hurl\\180-conv-orgs-venues.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.131
+          "seconds": 0.133
         },
         {
           "id": "HURL-053",
           "name": ".aforo-spec\\conformance\\hurl\\190-conv-events-list-time.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.142
+          "seconds": 0.121
         },
         {
           "id": "HURL-054",
           "name": ".aforo-spec\\conformance\\hurl\\191-conv-method-not-allowed.hurl",
           "ok": true,
           "detail": "",
-          "seconds": 0.1
+          "seconds": 0.105
         }
       ]
     },
@@ -551,7 +551,7 @@
       "passed": 135,
       "failed": 0,
       "skipped": [],
-      "seconds": 1.71,
+      "seconds": 1.75,
       "extra": {
         "roleMatrix": {
           "org": {
@@ -1530,7 +1530,7 @@
           "name": "reusing a rotated refresh token revokes the family",
           "ok": true,
           "detail": "",
-          "seconds": 0.057
+          "seconds": 0.054
         },
         {
           "id": "SEC-JWT-none",
@@ -1607,7 +1607,7 @@
           "name": "CSV cells starting with + - @ TAB CR are quoted (RN-13)",
           "ok": true,
           "detail": "",
-          "seconds": 0.343
+          "seconds": 0.345
         },
         {
           "id": "SEC-IDEMPOTENCY-scope",
@@ -1621,7 +1621,7 @@
           "name": "the 121st request of a user in a minute gets 429",
           "ok": true,
           "detail": "",
-          "seconds": 0.306
+          "seconds": 0.329
         },
         {
           "id": "SEC-TESTMODE-reset",
@@ -1651,7 +1651,7 @@
       "passed": 5,
       "failed": 0,
       "skipped": [],
-      "seconds": 1.68,
+      "seconds": 1.33,
       "extra": {},
       "cases": [
         {
@@ -1659,14 +1659,14 @@
           "name": "booking.confirmed arrives within 10 s, signed, schema-valid",
           "ok": true,
           "detail": "",
-          "seconds": 0.017
+          "seconds": 0.026
         },
         {
           "id": "WH-02",
           "name": "deliveries for one resource arrive in commit order",
           "ok": true,
           "detail": "",
-          "seconds": 0.024
+          "seconds": 0.026
         },
         {
           "id": "WH-03",
@@ -1680,14 +1680,14 @@
           "name": "a 500 schedules a retry; redeliver re-attempts the same delivery",
           "ok": true,
           "detail": "",
-          "seconds": 0.548
+          "seconds": 0.14
         },
         {
           "id": "WH-05",
           "name": "cancelling an event sends one booking.cancelled per active booking and one event.cancelled (RN-10)",
           "ok": true,
           "detail": "",
-          "seconds": 0.887
+          "seconds": 0.912
         }
       ]
     },
@@ -1696,7 +1696,7 @@
       "passed": 5,
       "failed": 0,
       "skipped": [],
-      "seconds": 8.2,
+      "seconds": 8.15,
       "extra": {
         "profile": {
           "clients": 300,
@@ -1706,8 +1706,8 @@
         },
         "rn04_outcomes": {
           "201:confirmed": 50,
-          "409:event-full": 225,
-          "201:waitlisted": 25
+          "201:waitlisted": 25,
+          "409:event-full": 225
         }
       },
       "cases": [
@@ -1723,14 +1723,14 @@
           "name": "availability read-back matches and waitlist positions are unique 1..cap (RN-03/RN-04)",
           "ok": true,
           "detail": "",
-          "seconds": 0.018
+          "seconds": 0.013
         },
         {
           "id": "RACE-03",
           "name": "20 concurrent replays of one Idempotency-Key create one booking (RN-05)",
           "ok": true,
           "detail": "",
-          "seconds": 0.002
+          "seconds": 0.003
         },
         {
           "id": "RACE-04",
@@ -1753,7 +1753,7 @@
       "passed": 47,
       "failed": 0,
       "skipped": [],
-      "seconds": 314.82,
+      "seconds": 313.31,
       "extra": {
         "exitCode": 0,
         "maxExamples": 500
@@ -1764,329 +1764,329 @@
           "name": "POST /api/v1/auth/login",
           "ok": true,
           "detail": "",
-          "seconds": 2.932526
+          "seconds": 2.901207
         },
         {
           "id": "ST-002",
           "name": "POST /api/v1/auth/logout",
           "ok": true,
           "detail": "",
-          "seconds": 3.33683
+          "seconds": 3.240712
         },
         {
           "id": "ST-003",
           "name": "POST /api/v1/auth/refresh",
           "ok": true,
           "detail": "",
-          "seconds": 2.49016
+          "seconds": 2.527465
         },
         {
           "id": "ST-004",
           "name": "POST /api/v1/auth/register",
           "ok": true,
           "detail": "",
-          "seconds": 3.492568
+          "seconds": 3.420356
         },
         {
           "id": "ST-005",
           "name": "POST /api/v1/orgs",
           "ok": true,
           "detail": "",
-          "seconds": 4.809359
+          "seconds": 4.598711
         },
         {
           "id": "ST-006",
           "name": "GET /.well-known/jwks.json",
           "ok": true,
           "detail": "",
-          "seconds": 0.023834
+          "seconds": 0.022845
         },
         {
           "id": "ST-007",
           "name": "GET /api/v1/me",
           "ok": true,
           "detail": "",
-          "seconds": 2.944412
+          "seconds": 2.869816
         },
         {
           "id": "ST-008",
           "name": "GET /api/v1/orgs",
           "ok": true,
           "detail": "",
-          "seconds": 3.688681
+          "seconds": 3.716687
         },
         {
           "id": "ST-009",
           "name": "GET /healthz",
           "ok": true,
           "detail": "",
-          "seconds": 0.021494
+          "seconds": 0.024929
         },
         {
           "id": "ST-010",
           "name": "GET /metrics",
           "ok": true,
           "detail": "",
-          "seconds": 0.035325
+          "seconds": 0.034795
         },
         {
           "id": "ST-011",
           "name": "GET /openapi.json",
           "ok": true,
           "detail": "",
-          "seconds": 0.026826
+          "seconds": 0.028359
         },
         {
           "id": "ST-012",
           "name": "GET /readyz",
           "ok": true,
           "detail": "",
-          "seconds": 0.030761
+          "seconds": 0.028692
         },
         {
           "id": "ST-013",
           "name": "GET /api/v1/orgs/{orgId}",
           "ok": true,
           "detail": "",
-          "seconds": 4.952367
+          "seconds": 4.94111
         },
         {
           "id": "ST-014",
           "name": "POST /api/v1/orgs/{orgId}/calendar-tokens",
           "ok": true,
           "detail": "",
-          "seconds": 5.12901
+          "seconds": 5.11938
         },
         {
           "id": "ST-015",
           "name": "POST /api/v1/orgs/{orgId}/members",
           "ok": true,
           "detail": "",
-          "seconds": 5.734949
+          "seconds": 5.66374
         },
         {
           "id": "ST-016",
           "name": "POST /api/v1/orgs/{orgId}/venues",
           "ok": true,
           "detail": "",
-          "seconds": 6.387418
+          "seconds": 6.428724
         },
         {
           "id": "ST-017",
           "name": "POST /api/v1/orgs/{orgId}/webhooks",
           "ok": true,
           "detail": "",
-          "seconds": 5.684381
+          "seconds": 5.932438
         },
         {
           "id": "ST-018",
           "name": "GET /api/v1/orgs/{orgId}/audit",
           "ok": true,
           "detail": "",
-          "seconds": 5.703647
+          "seconds": 5.642159
         },
         {
           "id": "ST-019",
           "name": "GET /api/v1/orgs/{orgId}/calendar.ics",
           "ok": true,
           "detail": "",
-          "seconds": 5.003572
+          "seconds": 4.993726
         },
         {
           "id": "ST-020",
           "name": "GET /api/v1/orgs/{orgId}/me/bookings",
           "ok": true,
           "detail": "",
-          "seconds": 7.423741
+          "seconds": 7.25648
         },
         {
           "id": "ST-021",
           "name": "GET /api/v1/orgs/{orgId}/members",
           "ok": true,
           "detail": "",
-          "seconds": 6.039725
+          "seconds": 5.948337
         },
         {
           "id": "ST-022",
           "name": "GET /api/v1/orgs/{orgId}/venues",
           "ok": true,
           "detail": "",
-          "seconds": 5.747828
+          "seconds": 6.06546
         },
         {
           "id": "ST-023",
           "name": "GET /api/v1/orgs/{orgId}/webhooks",
           "ok": true,
           "detail": "",
-          "seconds": 6.042394
+          "seconds": 6.000694
         },
         {
           "id": "ST-024",
           "name": "GET /api/v1/orgs/{orgId}/webhooks/{webhookId}",
           "ok": true,
           "detail": "",
-          "seconds": 5.949804
+          "seconds": 5.894417
         },
         {
           "id": "ST-025",
           "name": "DELETE /api/v1/orgs/{orgId}/calendar-tokens/{tokenId}",
           "ok": true,
           "detail": "",
-          "seconds": 5.46173
+          "seconds": 5.44476
         },
         {
           "id": "ST-026",
           "name": "DELETE /api/v1/orgs/{orgId}/webhooks/{webhookId}",
           "ok": true,
           "detail": "",
-          "seconds": 6.235865
+          "seconds": 6.262923
         },
         {
           "id": "ST-027",
           "name": "GET /api/v1/orgs/{orgId}/webhooks/{webhookId}/deliveries",
           "ok": true,
           "detail": "",
-          "seconds": 8.439131
+          "seconds": 8.335438
         },
         {
           "id": "ST-028",
           "name": "POST /api/v1/orgs/{orgId}/webhooks/{webhookId}/deliveries/{deliveryId}/redeliver",
           "ok": true,
           "detail": "",
-          "seconds": 12.506778
+          "seconds": 12.434952
         },
         {
           "id": "ST-029",
           "name": "POST /api/v1/orgs/{orgId}/bookings/{bookingId}/cancel",
           "ok": true,
           "detail": "",
-          "seconds": 8.725975
+          "seconds": 8.799655
         },
         {
           "id": "ST-030",
           "name": "POST /api/v1/orgs/{orgId}/bookings/{bookingId}/check-in",
           "ok": true,
           "detail": "",
-          "seconds": 5.537031
+          "seconds": 5.50991
         },
         {
           "id": "ST-031",
           "name": "POST /api/v1/orgs/{orgId}/events",
           "ok": true,
           "detail": "",
-          "seconds": 7.110027
+          "seconds": 7.145414
         },
         {
           "id": "ST-032",
           "name": "POST /api/v1/orgs/{orgId}/events/{eventId}/bookings",
           "ok": true,
           "detail": "",
-          "seconds": 11.976893
+          "seconds": 11.909567
         },
         {
           "id": "ST-033",
           "name": "POST /api/v1/orgs/{orgId}/events/{eventId}/cancel",
           "ok": true,
           "detail": "",
-          "seconds": 10.863197
+          "seconds": 10.648152
         },
         {
           "id": "ST-034",
           "name": "POST /api/v1/orgs/{orgId}/events/{eventId}/publish",
           "ok": true,
           "detail": "",
-          "seconds": 5.721706
+          "seconds": 5.789957
         },
         {
           "id": "ST-035",
           "name": "GET /api/v1/orgs/{orgId}/bookings/{bookingId}",
           "ok": true,
           "detail": "",
-          "seconds": 5.291923
+          "seconds": 5.118728
         },
         {
           "id": "ST-036",
           "name": "GET /api/v1/orgs/{orgId}/events",
           "ok": true,
           "detail": "",
-          "seconds": 10.513003
+          "seconds": 10.323441
         },
         {
           "id": "ST-037",
           "name": "GET /api/v1/orgs/{orgId}/events/{eventId}",
           "ok": true,
           "detail": "",
-          "seconds": 8.750609
+          "seconds": 8.627684
         },
         {
           "id": "ST-038",
           "name": "GET /api/v1/orgs/{orgId}/events/{eventId}/availability",
           "ok": true,
           "detail": "",
-          "seconds": 9.128532
+          "seconds": 9.087932
         },
         {
           "id": "ST-039",
           "name": "GET /api/v1/orgs/{orgId}/events/{eventId}/bookings",
           "ok": true,
           "detail": "",
-          "seconds": 17.307376
+          "seconds": 17.216628
         },
         {
           "id": "ST-040",
           "name": "GET /api/v1/orgs/{orgId}/events/{eventId}/bookings.csv",
           "ok": true,
           "detail": "",
-          "seconds": 20.419883
+          "seconds": 20.346012
         },
         {
           "id": "ST-041",
           "name": "GET /api/v1/orgs/{orgId}/members/{userId}",
           "ok": true,
           "detail": "",
-          "seconds": 6.649855
+          "seconds": 6.638403
         },
         {
           "id": "ST-042",
           "name": "GET /api/v1/orgs/{orgId}/venues/{venueId}",
           "ok": true,
           "detail": "",
-          "seconds": 8.178222
+          "seconds": 8.032153
         },
         {
           "id": "ST-043",
           "name": "PATCH /api/v1/orgs/{orgId}/events/{eventId}",
           "ok": true,
           "detail": "",
-          "seconds": 13.363679
+          "seconds": 13.309685
         },
         {
           "id": "ST-044",
           "name": "PATCH /api/v1/orgs/{orgId}/members/{userId}",
           "ok": true,
           "detail": "",
-          "seconds": 6.818245
+          "seconds": 6.955271
         },
         {
           "id": "ST-045",
           "name": "PATCH /api/v1/orgs/{orgId}/venues/{venueId}",
           "ok": true,
           "detail": "",
-          "seconds": 13.077758
+          "seconds": 13.024373
         },
         {
           "id": "ST-046",
           "name": "DELETE /api/v1/orgs/{orgId}/members/{userId}",
           "ok": true,
           "detail": "",
-          "seconds": 6.239958
+          "seconds": 6.228963
         },
         {
           "id": "ST-047",
           "name": "Stateful tests",
           "ok": true,
           "detail": "",
-          "seconds": 8.587478
+          "seconds": 8.485984
         }
       ]
     },
@@ -2095,7 +2095,7 @@
       "passed": 98,
       "failed": 0,
       "skipped": [],
-      "seconds": 7.15,
+      "seconds": 10.45,
       "extra": {},
       "cases": [
         {
@@ -2103,14 +2103,14 @@
           "name": "status is documented [204, 404]",
           "ok": true,
           "detail": "",
-          "seconds": 0.079
+          "seconds": 0.083
         },
         {
           "id": "NEWMAN-002",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.079
+          "seconds": 0.083
         },
         {
           "id": "NEWMAN-003",
@@ -2131,14 +2131,14 @@
           "name": "status is documented [200, 404]",
           "ok": true,
           "detail": "",
-          "seconds": 0.005
+          "seconds": 0.006
         },
         {
           "id": "NEWMAN-006",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.005
+          "seconds": 0.006
         },
         {
           "id": "NEWMAN-007",
@@ -2159,98 +2159,98 @@
           "name": "status is documented [200, 503]",
           "ok": true,
           "detail": "",
-          "seconds": 0.005
+          "seconds": 0.006
         },
         {
           "id": "NEWMAN-010",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.005
+          "seconds": 0.006
         },
         {
           "id": "NEWMAN-011",
           "name": "status is documented [200]",
           "ok": true,
           "detail": "",
-          "seconds": 0.008
+          "seconds": 0.009
         },
         {
           "id": "NEWMAN-012",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.008
+          "seconds": 0.009
         },
         {
           "id": "NEWMAN-013",
           "name": "status is documented [200]",
           "ok": true,
           "detail": "",
-          "seconds": 0.002
+          "seconds": 0.003
         },
         {
           "id": "NEWMAN-014",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.002
+          "seconds": 0.003
         },
         {
           "id": "NEWMAN-015",
           "name": "status is documented [200]",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.002
         },
         {
           "id": "NEWMAN-016",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.002
         },
         {
           "id": "NEWMAN-017",
           "name": "status is documented [200, 400, 401, 413, 422, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.047
+          "seconds": 0.053
         },
         {
           "id": "NEWMAN-018",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.047
+          "seconds": 0.053
         },
         {
           "id": "NEWMAN-019",
           "name": "status is documented [201, 400, 409, 413, 422, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.051
+          "seconds": 0.052
         },
         {
           "id": "NEWMAN-020",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.051
+          "seconds": 0.052
         },
         {
           "id": "NEWMAN-021",
           "name": "status is documented [200, 400, 401, 413, 422, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-022",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-023",
@@ -2271,28 +2271,28 @@
           "name": "status is documented [200, 401, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-026",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-027",
           "name": "status is documented [200, 400, 401, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-028",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-029",
@@ -2327,28 +2327,28 @@
           "name": "status is documented [200, 400, 401, 403, 404, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.005
         },
         {
           "id": "NEWMAN-034",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.005
         },
         {
           "id": "NEWMAN-035",
           "name": "status is documented [201, 400, 401, 403, 404, 409, 413, 422, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.006
+          "seconds": 0.005
         },
         {
           "id": "NEWMAN-036",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.006
+          "seconds": 0.005
         },
         {
           "id": "NEWMAN-037",
@@ -2397,28 +2397,28 @@
           "name": "status is documented [200, 400, 401, 404, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-044",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-045",
           "name": "status is documented [201, 400, 401, 403, 404, 413, 422, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.007
+          "seconds": 0.008
         },
         {
           "id": "NEWMAN-046",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.007
+          "seconds": 0.008
         },
         {
           "id": "NEWMAN-047",
@@ -2439,28 +2439,28 @@
           "name": "status is documented [200, 400, 401, 403, 404, 412, 413, 422, 428, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-050",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-051",
           "name": "status is documented [200, 400, 401, 404, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-052",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-053",
@@ -2495,28 +2495,28 @@
           "name": "status is documented [200, 400, 401, 403, 404, 409, 412, 413, 422, 428, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.005
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-058",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.005
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-059",
           "name": "status is documented [200, 401, 403, 404, 409, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.004
+          "seconds": 0.003
         },
         {
           "id": "NEWMAN-060",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.004
+          "seconds": 0.003
         },
         {
           "id": "NEWMAN-061",
@@ -2537,28 +2537,28 @@
           "name": "status is documented [200, 401, 403, 404, 409, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.009
+          "seconds": 0.008
         },
         {
           "id": "NEWMAN-064",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.009
+          "seconds": 0.008
         },
         {
           "id": "NEWMAN-065",
           "name": "status is documented [200, 400, 401, 403, 404, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-066",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-067",
@@ -2635,28 +2635,28 @@
           "name": "status is documented [200, 400, 401, 404, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.004
+          "seconds": 0.005
         },
         {
           "id": "NEWMAN-078",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.004
+          "seconds": 0.005
         },
         {
           "id": "NEWMAN-079",
           "name": "status is documented [201, 401, 403, 404, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.004
+          "seconds": 0.007
         },
         {
           "id": "NEWMAN-080",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.004
+          "seconds": 0.007
         },
         {
           "id": "NEWMAN-081",
@@ -2677,28 +2677,28 @@
           "name": "status is documented [204, 401, 403, 404, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-084",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-085",
           "name": "status is documented [200, 400, 401, 403, 404, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.002
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-086",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.002
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-087",
@@ -2747,48 +2747,48 @@
           "name": "status is documented [202, 401, 403, 404, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-094",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-095",
           "name": "status is documented [204, 400, 401, 403, 404, 412, 428, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.002
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-096",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.002
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-097",
           "name": "status is documented [200, 400, 401, 403, 404, 429]",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         },
         {
           "id": "NEWMAN-098",
           "name": "no server error",
           "ok": true,
           "detail": "",
-          "seconds": 0.003
+          "seconds": 0.004
         }
       ]
     }
   ],
   "implementation": {
     "repo": "l02-ref-api-aspnet-core",
-    "commit": "-dirty"
+    "commit": "c89ceb3"
   }
 }

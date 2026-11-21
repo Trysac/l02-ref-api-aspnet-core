@@ -19,3 +19,16 @@
   HTTP/1.0 connections under concurrency and lost ~40% of attempts to a 1-minute back-off (a
   standalone repro against the suite receiver: 4 concurrent clients 115/200 vs one client per
   attempt 200/200). Now one client per attempt, so the connect guard also runs every time.
+- 06:16-06:45 Tests and gates: xUnit v3 on Microsoft.Testing.Platform (the .NET 10 SDK no longer
+  runs VSTest for it; coverlet.MTP for coverage), 96.7 % merged lines, a 300-task race, Stryker
+  on the domain (84.5 % after golden-output and boundary tests; 48 % before), `aforo policies`
+  (u709), EF Core migrations with a bundle and a drift check, `scripts/run_ci.py` green in ~4 min.
+- 06:45-07:00 Measurements. Stampede (300 clients, one 50-seat event): 293 of 300 bookings exhaust
+  the five optimistic retries and the conditional fallback decides them; spread over 300 events: 0
+  retries. Both on the SQLite gate, so the spread run is the queueing baseline (ADR 0001). JIT vs
+  ReadyToRun vs trimmed vs AOT: ReadyToRun works and is 25 % faster to ready than same-runtime JIT;
+  trimmed and AOT build but EF Core needs a compiled model (ADR 0003).
+- 07:05 Pushed main for the portfolio manager (pre-push ci green). Three independent reviews: no
+  correctness bug in the booking core; dispatcher lifecycle, SQL paging, async argon2 slots, rate
+  limiter memory, IP normalization and several doc claims fixed (docs/reviews/README.md).
+- 07:35 Full profile 344/344 on the clean commit c89ceb3. Release 1.0.0.

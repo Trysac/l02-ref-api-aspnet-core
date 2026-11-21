@@ -3,7 +3,7 @@
 [Español](README.es.md)
 
 ![conformance](https://img.shields.io/badge/aforo%20conformance-344%2F344-brightgreen)
-![coverage](https://img.shields.io/badge/coverage-96%25-brightgreen)
+![coverage](https://img.shields.io/badge/coverage-97%25-brightgreen)
 ![mutation](https://img.shields.io/badge/mutation%20(domain)-84%25-brightgreen)
 ![dotnet](https://img.shields.io/badge/.NET-10%20LTS-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
@@ -21,8 +21,8 @@ a concurrency token, retries up to five times when it loses, and falls back to a
 |---|---|---|
 | Conformance, full profile (acceptance, security, webhooks, race, Schemathesis with 500 examples per operation, Newman) | **344 / 344** | [`evidence/`](evidence/) |
 | Conformance, fast profile (every `ci` run) | 246 / 246 | `devlog/ci.jsonl` |
-| Own tests: 49 unit + 10 integration, including a 300-task race with `Parallel.ForEachAsync` | 59 / 59 | `make test` |
-| Line coverage (coverlet, unit + integration merged) | 96.7 % (gate 85 %) | `reports/dotnet/coverage.json` |
+| Own tests: 50 unit + 10 integration, including a 300-task race with `Parallel.ForEachAsync` | 60 / 60 | `make test` |
+| Line coverage (coverlet, unit + integration merged) | 97.0 % (gate 85 %) | `reports/dotnet/coverage.json` |
 | Mutation score (Stryker.NET on the domain) | 84.5 % (break 70 %) | `make mutation` |
 | Endpoint policy report (u709): routes whose authentication disagrees with the contract | 0 of 48 | [`docs/endpoint-policies.md`](docs/endpoint-policies.md) |
 

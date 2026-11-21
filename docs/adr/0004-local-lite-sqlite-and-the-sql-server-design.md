@@ -40,6 +40,9 @@ Option 3.
 - Migrations: `src/Aforo.Infrastructure/Migrations` (dotnet-ef 10.0.15 as a repo-local tool),
   applied at start with `MigrateAsync`; `ci` fails on model drift
   (`migrations has-pending-model-changes`) and `run_ci.py build` produces `bin/efbundle`.
+  Contract 2.0.0 added the second migration, `Invitations` (RN-15): invitations keyed by
+  (`OrgId`, `EmailLower`) with no user column, status and role checks; `expired` is derived from
+  `ExpiresAt` on the wire, never stored.
 - Timestamps are UTC `DateTime` with a converter that pins `DateTimeKind.Utc` (SQLite has no
   `datetimeoffset`); on SQL Server they map to `datetimeoffset(3)`.
 - The outbox dispatcher claims rows with a lease column (`LeaseUntilUnixMs`) in a conditional

@@ -17,7 +17,7 @@ links:
   caseStudy: hub
 problem: 'Booking systems oversell under concurrency; optimistic locking is the textbook answer, but under a stampede on one row it may never converge.'
 outcomes:
-  - 'Full Aforo conformance profile 344/344 (acceptance, security, webhooks, race, Schemathesis, Newman): evidence/.'
+  - 'Full Aforo conformance profile 379/379 on contract 2.0.0 (acceptance, security, webhooks, race, Schemathesis, Newman): evidence/.'
   - '300 simultaneous clients on one 50-seat event: exact counts in every round; 1,474 optimistic retries and 293 conditional fallbacks per round, p99 about 3.0 s against a 1.1 s baseline for the same clients on 300 events (both on the SQLite single writer, so the baseline is queueing; SQL Server is the docker phase).'
   - 'ReadyToRun is 25 % faster to ready than the same-runtime JIT build at 1.8x the size; trimming and Native AOT build but EF Core needs a compiled model (ADR 0003).'
 evidence:

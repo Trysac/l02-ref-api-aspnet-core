@@ -40,3 +40,11 @@
   back, so a missing per-user 10.0.404 blocks every `dotnet` call; a Python heredoc turned the CRLF
   escapes in new C# strings into real line breaks (the CLAUDE.md warning applies to Python too).
 - v1.0.2: SDK pin lowered to 10.0.403 with `rollForward: latestPatch` (manager's decision: change the pin, install nothing); docs, ADR 0005 and `aforo.impl.yaml` updated.
+- 18:15 Contract 2.0.0 (branch `feat/spec-2.0`, issue #3, RN-15). `addMember` is a uniform
+  invitation: `202` for any email, no users-table read, a repeat returns the pending one; new owner
+  list/revoke and invitee list/accept operations; `invite` limit 20 per 600 s after `user`;
+  `Invitations` migration. Gate green; full profile 379/379 on 1274da4 (SEC-ENUM-01 passes).
+  Released 1.1.0.
+- Learned: the rate limiter's sweep assumed every window was 60 s, so a longer policy would have
+  been reset early; windows now carry their length. Adding routes changes the generated policy
+  report, so regenerate `docs/endpoint-policies.md` before the gate (E016).

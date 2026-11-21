@@ -1,5 +1,40 @@
 # Changelog
 
+## [1.1.0] — 2026-11-21
+
+### Changed (contract r1-aforo-spec 2.0.0, issue #3, RN-15) — breaking for API clients
+
+- `POST /api/v1/orgs/{orgId}/members` (`addMember`) answers `202 Accepted` with an `Invitation`
+  (`Location: .../invitations/{id}`, no `ETag`) for every email: known, unknown or already a
+  member. It never reads the users table, so no owner can probe which emails have an account. A
+  repeat while an invitation is pending returns the same invitation (same `id`, role unchanged,
+  no audit). The 1.x answers `201 Membership`, `422 user_unknown` and `409 member-exists` are
+  gone, and so is the `membership.create` audit at add time (`invitation.create` instead).
+- New per-user rate limit `invite`: 20 `addMember` requests per 600 s, counted for every request
+  right after the `user` limit; both policies are listed in the `RateLimit-Policy` and
+  `RateLimit` headers, the 21st request answers `429` with `Retry-After`.
+
+### Added
+
+- `GET /api/v1/orgs/{orgId}/invitations` (owner, newest first, `?status=` with the derived
+  `expired`) and `DELETE /api/v1/orgs/{orgId}/invitations/{invitationId}` (idempotent revoke;
+  `accepted` → `409 invalid-transition`; unknown or foreign → `404`).
+- `GET /api/v1/me/invitations` (the caller's pending invitations, with `orgName`) and
+  `POST /api/v1/me/invitations/{invitationId}/accept` (`201 Membership`; anything else `404`; an
+  existing member `409 member-exists`), audited `invitation.accept` and `membership.create` with
+  the invitee as actor.
+- `Invitations` table (EF migration `Invitations`), cleared by `POST /__test__/reset`.
+
+### Fixed
+
+- The rate limiter's sweep dropped every window older than 60 s; each window now keeps its own
+  length, so a 600 s `invite` window is not reset early.
+
+### Unchanged
+
+- Calendar token revoke was already organization-scoped (spec 2.0.0 erratum to 1.1.0, #16).
+- Spec pinned at `v2.0.0` (`SPEC_TAG`), embedded contract copies synced, `conformsTo: 2.x`.
+
 ## [1.0.2] — 2026-11-21
 
 ### Changed

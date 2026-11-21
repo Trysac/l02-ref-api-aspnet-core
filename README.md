@@ -9,22 +9,26 @@
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 A booking API for events with limited seats (talks, workshops, rooms) that never sells a seat it
-does not have. It implements the shared [Aforo contract 1.1.0](https://github.com/Trysac/r1-aforo-spec)
-(OpenAPI 3.1, 41 operations) on .NET 10 and is graded by the family's black-box conformance suite.
+does not have. It implements the shared [Aforo contract 2.0.0](https://github.com/Trysac/r1-aforo-spec)
+(OpenAPI 3.1, 45 operations) on .NET 10 and is graded by the family's black-box conformance suite.
 This is the R1 twin of **optimistic concurrency**: every booking reads, decides and saves against
 a concurrency token, retries up to five times when it loses, and falls back to a conditional
 `UPDATE` when optimism stops paying. The cost of that choice is measured, not assumed.
+
+Since contract 2.0.0 (release 1.1.0), adding a member is a uniform invitation (RN-15): `addMember`
+answers the same `202` for any email and never looks the account up, and the invitee accepts it
+from `/api/v1/me/invitations`, so no owner can probe which emails have an account.
 
 ## Results
 
 | Check | Result | Evidence |
 |---|---|---|
-| Conformance, full profile (acceptance, security, webhooks, race, Schemathesis with 500 examples per operation, Newman) | **344 / 344** | [`evidence/`](evidence/) |
-| Conformance, fast profile (every `ci` run) | 246 / 246 | `devlog/ci.jsonl` |
-| Own tests: 50 unit + 10 integration, including a 300-task race with `Parallel.ForEachAsync` | 60 / 60 | `make test` |
-| Line coverage (coverlet, unit + integration merged) | 97.0 % (gate 85 %) | `reports/dotnet/coverage.json` |
-| Mutation score (Stryker.NET on the domain) | 84.5 % (break 70 %) | `make mutation` |
-| Endpoint policy report (u709): routes whose authentication disagrees with the contract | 0 of 48 | [`docs/endpoint-policies.md`](docs/endpoint-policies.md) |
+| Conformance, full profile (acceptance, security, webhooks, race, Schemathesis with 500 examples per operation, Newman) | **379 / 379** | [`evidence/`](evidence/) |
+| Conformance, fast profile (every `ci` run) | 273 / 273 | `devlog/ci.jsonl` |
+| Own tests: 50 unit + 16 integration, including a 300-task race with `Parallel.ForEachAsync` | 66 / 66 | `make test` |
+| Line coverage (coverlet, unit + integration merged) | 97.4 % (gate 85 %) | `reports/dotnet/coverage.json` |
+| Mutation score (Stryker.NET on the domain) | 97.7 % (break 70 %) | `make mutation` |
+| Endpoint policy report (u709): routes whose authentication disagrees with the contract | 0 of 52 | [`docs/endpoint-policies.md`](docs/endpoint-policies.md) |
 
 ### The 300-user stampede
 
@@ -61,7 +65,7 @@ Details and the reasons in [ADR 0003](docs/adr/0003-aot-what-worked-and-what-did
 local-lite.
 
 ```bash
-make setup           # pin r1-aforo-spec v1.1.0 in .aforo-spec, install the suite, restore local tools
+make setup           # pin r1-aforo-spec v2.0.0 in .aforo-spec, install the suite, restore local tools
 make up              # API in test mode on 127.0.0.1:20280 (SQLite)
 make e2e             # full conformance profile against two fresh instances
 ```

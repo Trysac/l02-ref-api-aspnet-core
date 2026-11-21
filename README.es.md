@@ -9,22 +9,26 @@
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 Una API de reservas para eventos con aforo limitado (charlas, talleres, salas) que nunca vende un
-asiento que no tiene. Implementa el [contrato Aforo 1.1.0](https://github.com/Trysac/r1-aforo-spec)
-(OpenAPI 3.1, 41 operaciones) sobre .NET 10 y la califica la suite de conformidad de caja negra de
+asiento que no tiene. Implementa el [contrato Aforo 2.0.0](https://github.com/Trysac/r1-aforo-spec)
+(OpenAPI 3.1, 45 operaciones) sobre .NET 10 y la califica la suite de conformidad de caja negra de
 la familia. Es el gemelo de R1 de la **concurrencia optimista**: cada reserva lee, decide y guarda
 contra un token de concurrencia, reintenta hasta cinco veces cuando pierde y recurre a un `UPDATE`
 condicional cuando el optimismo deja de rendir. El costo de esa elección se mide, no se supone.
+
+Desde el contrato 2.0.0 (versión 1.1.0), agregar un miembro es una invitación uniforme (RN-15):
+`addMember` responde el mismo `202` para cualquier email y nunca busca la cuenta, y el invitado la
+acepta desde `/api/v1/me/invitations`, así que ningún owner puede sondear qué emails tienen cuenta.
 
 ## Resultados
 
 | Verificación | Resultado | Evidencia |
 |---|---|---|
-| Conformidad, perfil completo (aceptación, seguridad, webhooks, carrera, Schemathesis con 500 ejemplos por operación, Newman) | **344 / 344** | [`evidence/`](evidence/) |
-| Conformidad, perfil rápido (cada `ci`) | 246 / 246 | `devlog/ci.jsonl` |
-| Pruebas propias: 50 unitarias + 10 de integración, con una carrera de 300 tareas con `Parallel.ForEachAsync` | 60 / 60 | `make test` |
-| Cobertura de líneas (coverlet, unitarias + integración combinadas) | 97,0 % (umbral 85 %) | `reports/dotnet/coverage.json` |
-| Puntaje de mutación (Stryker.NET sobre el dominio) | 84,5 % (corte 70 %) | `make mutation` |
-| Informe de políticas por endpoint (u709): rutas cuya autenticación no coincide con el contrato | 0 de 48 | [`docs/endpoint-policies.md`](docs/endpoint-policies.md) |
+| Conformidad, perfil completo (aceptación, seguridad, webhooks, carrera, Schemathesis con 500 ejemplos por operación, Newman) | **379 / 379** | [`evidence/`](evidence/) |
+| Conformidad, perfil rápido (cada `ci`) | 273 / 273 | `devlog/ci.jsonl` |
+| Pruebas propias: 50 unitarias + 16 de integración, con una carrera de 300 tareas con `Parallel.ForEachAsync` | 66 / 66 | `make test` |
+| Cobertura de líneas (coverlet, unitarias + integración combinadas) | 97,4 % (umbral 85 %) | `reports/dotnet/coverage.json` |
+| Puntaje de mutación (Stryker.NET sobre el dominio) | 97,7 % (corte 70 %) | `make mutation` |
+| Informe de políticas por endpoint (u709): rutas cuya autenticación no coincide con el contrato | 0 de 52 | [`docs/endpoint-policies.md`](docs/endpoint-policies.md) |
 
 ### La estampida de 300 usuarios
 
@@ -62,7 +66,7 @@ SDK de .NET 10.0.403 o un parche posterior (`global.json`), Python 3 y `uv` para
 necesita Docker.
 
 ```bash
-make setup           # fija r1-aforo-spec v1.1.0 en .aforo-spec, instala la suite y las herramientas locales
+make setup           # fija r1-aforo-spec v2.0.0 en .aforo-spec, instala la suite y las herramientas locales
 make up              # API en modo test en 127.0.0.1:20280 (SQLite)
 make e2e             # perfil completo de conformidad contra dos instancias nuevas
 ```

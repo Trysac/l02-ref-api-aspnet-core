@@ -1,0 +1,13 @@
+.aforo-spec/
+bin/
+obj/
+/reports/
+/artifacts/
+TestResults/
+coverage*
+*.db
+*.db-*
+.env
+evidence/local/
+deploy/secrets/
+.vs/

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>aforo</AssemblyName>
+    <RootNamespace>Aforo.Api</RootNamespace>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <!-- CA1848/CA1873: LoggerMessage delegates buy nothing for the few error-path log lines. -->
+    <NoWarn>$(NoWarn);CA1848;CA1873</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Aforo.Infrastructure\Aforo.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+    <PackageReference Include="OpenTelemetry.Exporter.Prometheus.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Contract\openapi.yaml" LogicalName="openapi.yaml" />
+    <EmbeddedResource Include="Contract\problems.yaml" LogicalName="problems.yaml" />
+    <EmbeddedResource Include="Contract\seed-v1.json" LogicalName="seed-v1.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Aforo.UnitTests" />
+    <InternalsVisibleTo Include="Aforo.IntegrationTests" />
+  </ItemGroup>
+</Project>

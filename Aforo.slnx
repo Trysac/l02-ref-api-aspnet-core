@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Aforo.Api/Aforo.Api.csproj" />
+    <Project Path="src/Aforo.Domain/Aforo.Domain.csproj" />
+    <Project Path="src/Aforo.Infrastructure/Aforo.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Aforo.IntegrationTests/Aforo.IntegrationTests.csproj" />
+    <Project Path="tests/Aforo.UnitTests/Aforo.UnitTests.csproj" />
+  </Folder>
+</Solution>

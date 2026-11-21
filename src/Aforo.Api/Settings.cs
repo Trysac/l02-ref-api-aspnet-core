@@ -1,0 +1,170 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Globalization;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Aforo.Api;
+
+/// <summary>The business clock (spec §3.8): fixed in test mode, real otherwise.</summary>
+public interface IClock
+{
+    DateTime Now { get; }
+}
+
+public sealed class SystemClock : IClock
+{
+    public DateTime Now => DateTime.UtcNow;
+}
+
+public sealed class FixedClock(DateTime t) : IClock
+{
+    public DateTime Now { get; } = DateTime.SpecifyKind(t, DateTimeKind.Utc);
+}
+
+/// <summary>The R1 family settings (R1-comun §4) from the environment.</summary>
+public sealed class Settings
+{
+    public string Addr { get; init; } = "127.0.0.1";
+    public int Port { get; init; } = 8080;
+    public required string DbPath { get; init; }
+    public string? JwtKeyFile { get; init; }
+    public string? WebhookKey { get; init; }
+    public bool TestMode { get; init; }
+    public DateTime? ClockFixed { get; init; }
+    public IReadOnlySet<string> TrustedProxies { get; init; } = new HashSet<string>();
+    public string? OtlpEndpoint { get; init; }
+
+    public IClock Clock() => ClockFixed is { } t ? new FixedClock(t) : new SystemClock();
+
+    /// <summary>
+    /// HMAC key of cursors and calendar tokens, derived (domain-separated) from the persistent key
+    /// material so they survive restarts and work on every replica; random in bare test mode.
+    /// </summary>
+    public byte[]? SigningKey() =>
+        string.IsNullOrEmpty(WebhookKey) ? null : SHA256.HashData(Encoding.UTF8.GetBytes("aforo-signer-v1:" + WebhookKey));
+
+    private static string? EnvOrFile(Func<string, string?> env, string name)
+    {
+        var v = env(name);
+        if (!string.IsNullOrEmpty(v))
+        {
+            return v;
+        }
+        var path = env(name + "_FILE");
+        return !string.IsNullOrEmpty(path) && File.Exists(path) ? File.ReadAllText(path).Trim() : null;
+    }
+
+    private static bool Loopback(string host) =>
+        host == "localhost" || (IPAddress.TryParse(host, out var ip) && IPAddress.IsLoopback(ip));
+
+    public static Settings FromEnv(Func<string, string?>? getenv = null)
+    {
+        var env = getenv ?? Environment.GetEnvironmentVariable;
+        var testMode = (env("AFORO_TEST_MODE") ?? "").ToLowerInvariant() is "true" or "1";
+        var port = int.TryParse(env("AFORO_PORT"), CultureInfo.InvariantCulture, out var p) ? p : 8080;
+        var db = env("AFORO_DB_URL") ?? "";
+        if (db.StartsWith("Server=", StringComparison.OrdinalIgnoreCase) || db.StartsWith("sqlserver://", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("AFORO_DB_URL: the SQL Server wiring is docker-phase task D1; local-lite uses a SQLite file path");
+        }
+        db = db.Replace("sqlite://", "", StringComparison.Ordinal);
+        if (db.Length == 0)
+        {
+            db = Path.Combine(Path.GetTempPath(), $"aforo-l02-{port}.db");
+        }
+        DateTime? clock = null;
+        if (env("AFORO_CLOCK_FIXED") is { Length: > 0 } raw)
+        {
+            if (!testMode)
+            {
+                Trace.TraceWarning("AFORO_CLOCK_FIXED is ignored without AFORO_TEST_MODE (spec §3.8)");
+            }
+            else if (!Domain.Timestamps.TryParse(raw, out var t))
+            {
+                throw new InvalidOperationException("AFORO_CLOCK_FIXED is not an RFC 3339 timestamp");
+            }
+            else
+            {
+                clock = t;
+            }
+        }
+        var s = new Settings
+        {
+            Addr = env("AFORO_ADDR") ?? "127.0.0.1",
+            Port = port,
+            DbPath = db,
+            JwtKeyFile = env("AFORO_JWT_PRIVATE_KEY_FILE"),
+            WebhookKey = EnvOrFile(env, "AFORO_WEBHOOK_SECRET_KEY"),
+            TestMode = testMode,
+            ClockFixed = clock,
+            TrustedProxies = (env("AFORO_TRUSTED_PROXIES") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(),
+            OtlpEndpoint = env("OTEL_EXPORTER_OTLP_ENDPOINT"),
+        };
+        if (s.TestMode)
+        {
+            // Test mode hands out owner tokens without a password: never off loopback (spec §3.9).
+            return Loopback(s.Addr) ? s : throw new InvalidOperationException("AFORO_TEST_MODE requires a loopback AFORO_ADDR");
+        }
+        if ((s.WebhookKey?.Length ?? 0) < 32)
+        {
+            throw new InvalidOperationException("AFORO_WEBHOOK_SECRET_KEY (or _FILE) of at least 32 characters is required outside test mode");
+        }
+        if (string.IsNullOrEmpty(s.JwtKeyFile))
+        {
+            throw new InvalidOperationException("AFORO_JWT_PRIVATE_KEY_FILE is required outside test mode (aforo keygen writes one)");
+        }
+        return s;
+    }
+}
+
+/// <summary>Outcome of one rate-limited request.</summary>
+public sealed record RateDecision(bool Allowed, IReadOnlyDictionary<string, string> Headers);
+
+/// <summary>
+/// Fixed 60-second windows that start at the first hit and use real elapsed time (spec §3.5),
+/// one per (policy, subject). In process: L02 runs one instance in local-lite.
+/// </summary>
+public sealed class RateLimiter
+{
+    private readonly ConcurrentDictionary<string, (long Start, int Used)> windows = new(StringComparer.Ordinal);
+    private readonly Lock gate = new();
+
+    public RateDecision Hit(string policy, string subject, int quota, int windowSeconds = 60)
+    {
+        var now = Stopwatch.GetTimestamp();
+        var key = policy + ":" + subject;
+        int used;
+        long start;
+        bool allowed;
+        lock (gate)
+        {
+            (start, used) = windows.TryGetValue(key, out var w) ? w : (now, 0);
+            if (Stopwatch.GetElapsedTime(start, now).TotalSeconds >= windowSeconds)
+            {
+                (start, used) = (now, 0);
+            }
+            allowed = used < quota;
+            if (allowed)
+            {
+                used++;
+            }
+            windows[key] = (start, used);
+        }
+        var reset = Math.Max(1, (int)Math.Ceiling(windowSeconds - Stopwatch.GetElapsedTime(start, now).TotalSeconds));
+        var remaining = Math.Max(0, quota - used);
+        var headers = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["RateLimit-Policy"] = string.Create(CultureInfo.InvariantCulture, $"\"{policy}\";q={quota};w={windowSeconds}"),
+            ["RateLimit"] = string.Create(CultureInfo.InvariantCulture, $"\"{policy}\";r={remaining};t={reset}"),
+        };
+        if (!allowed)
+        {
+            headers["Retry-After"] = reset.ToString(CultureInfo.InvariantCulture);
+        }
+        return new RateDecision(allowed, headers);
+    }
+
+    public void Clear() => windows.Clear();
+}

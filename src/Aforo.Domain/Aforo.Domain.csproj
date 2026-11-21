@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure rules (RN-01..RN-08): no framework references. -->
+</Project>

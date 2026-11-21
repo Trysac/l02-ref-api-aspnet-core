@@ -178,3 +178,22 @@ public sealed class CalendarToken
     public DateTime CreatedAt { get; set; }
     public bool Revoked { get; set; }
 }
+
+/// <summary>
+/// An invitation to join an organization (spec 2.0, RN-15), keyed by (OrgId, EmailLower). It holds
+/// no user id: the request that creates it never looks the account up. Status is the stored one
+/// (pending, accepted, revoked); `expired` is derived on the wire from ExpiresAt.
+/// </summary>
+public sealed class Invitation
+{
+    public long Seq { get; set; }
+    public required string Id { get; set; }
+    public required string OrgId { get; set; }
+    public required string EmailLower { get; set; }
+    public required string Role { get; set; }
+    public required string Status { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime ExpiresAt { get; set; }
+
+    public string WireStatus(DateTime now) => Status == "pending" && ExpiresAt <= now ? "expired" : Status;
+}

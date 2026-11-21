@@ -79,13 +79,16 @@ public sealed partial class Req(HttpContext http, string traceId, string lang, s
 
 /// <summary>A contract operation.</summary>
 public sealed record ContractRoute(string Method, string Template, Func<AforoApp, Req, Task<Reply>> Handler,
-    bool Auth = true, string? IpLimit = null, bool TestOnly = false);
+    bool Auth = true, string? IpLimit = null, bool TestOnly = false, string? UserLimit = null);
 
 /// <summary>Routing, precedence and response writing (spec §3.1, §3.5, §3.7).</summary>
 public static partial class HttpPipeline
 {
     public const int MaxBody = 64 * 1024;
     private static readonly Dictionary<string, int> IpQuota = new(StringComparer.Ordinal) { ["login"] = 10, ["register"] = 10, ["refresh"] = 30 };
+
+    /// <summary>Extra per-user policies (quota, window in seconds): `invite` on addMember (spec 2.0, §3.5).</summary>
+    public static readonly Dictionary<string, (int Quota, int Window)> UserQuota = new(StringComparer.Ordinal) { ["invite"] = (20, 600) };
 
     [GeneratedRegex("^[0-9a-f]{2}-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$")]
     private static partial Regex TraceParent();
@@ -155,7 +158,7 @@ public static partial class HttpPipeline
         return new Reply(status, Raw: app.Catalog.Render(p, r.Lang, r.Path, r.TraceId), Media: "application/problem+json", Headers: h);
     }
 
-    /// <summary>The order of the oracle: 413, test-only 404, per-IP 429, 401, per-user 429, use case.</summary>
+    /// <summary>The order of the oracle: 413, test-only 404, per-IP 429, 401, per-user 429 (`user`, then `invite`), use case.</summary>
     public static async Task Run(AforoApp app, ContractRoute route, HttpContext http)
     {
         ArgumentNullException.ThrowIfNull(app);
@@ -204,6 +207,17 @@ public static partial class HttpPipeline
                 if (!d.Allowed)
                 {
                     throw new ProblemException("rate-limited");
+                }
+                if (route.UserLimit is { } extra)
+                {
+                    // Spec 2.0 §3.1/§3.5: right after `user`, counted for every request whatever its outcome.
+                    var (quota, window) = UserQuota[extra];
+                    var both = RateLimiter.Merge(d, app.Limiter.Hit(extra, r.UserId!, quota, window));
+                    rate = both.Headers;
+                    if (!both.Allowed)
+                    {
+                        throw new ProblemException("rate-limited");
+                    }
                 }
             }
             reply = await route.Handler(app, r).ConfigureAwait(false);

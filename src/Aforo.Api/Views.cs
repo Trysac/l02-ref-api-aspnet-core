@@ -44,6 +44,30 @@ public static class Views
         ["createdAt"] = Timestamps.Format(m.CreatedAt),
     };
 
+    /// <summary>The `Invitation` schema (spec 2.0, RN-15): nothing in it depends on whether the email has an account.</summary>
+    public static JsonObject Invitation(Invitation i, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(i);
+        return new()
+        {
+            ["id"] = i.Id,
+            ["orgId"] = i.OrgId,
+            ["email"] = i.EmailLower,
+            ["role"] = i.Role,
+            ["status"] = i.WireStatus(now),
+            ["createdAt"] = Timestamps.Format(i.CreatedAt),
+            ["expiresAt"] = Timestamps.Format(i.ExpiresAt),
+        };
+    }
+
+    /// <summary>`MyInvitation`: the invitation plus the organization name, its only extra field.</summary>
+    public static JsonObject MyInvitation(Invitation i, string orgName, DateTime now)
+    {
+        var o = Invitation(i, now);
+        o.Insert(2, "orgName", orgName);
+        return o;
+    }
+
     public static JsonObject Venue(Venue v) => new()
     {
         ["id"] = v.Id,

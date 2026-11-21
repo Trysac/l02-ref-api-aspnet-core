@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Aforo.Api;
 
-/// <summary>Organizations, members and venues; checks in the order of spec §3.1 and the oracle.</summary>
+/// <summary>Organizations, members and venues; checks in the order of spec §3.1 and the oracle (addMember: InvitationEndpoints).</summary>
 public static class TenancyEndpoints
 {
     private static string MemberTag(Membership m) => Views.ETag(m.OrgId + ":" + m.UserId, m.Version);
@@ -16,7 +16,7 @@ public static class TenancyEndpoints
         return m?.User is null ? throw ProblemException.NotFound() : (m, m.User);
     }
 
-    private static Reply MemberReply(int status, Membership m, User u, params string[] headers) =>
+    internal static Reply MemberReply(int status, Membership m, User u, params string[] headers) =>
         Reply.Ok(status, Views.Member(m, u), ["ETag", MemberTag(m), .. headers]);
 
     public static async Task<Reply> ListOrgs(AforoApp app, Req r)
@@ -68,24 +68,6 @@ public static class TenancyEndpoints
         var sorted = rows.OrderBy(m => m.CreatedAt).ThenBy(m => m.Seq).ToList();
         return Reply.Ok(200, app.Page(r, "members:" + me.OrgId, sorted, xs => xs.Select(m => Views.Member(m, m.User!))));
     }
-
-    public static Task<Reply> AddMember(AforoApp app, Req r) => app.Tx(r, async (db, _) =>
-    {
-        var (_, me) = await AforoApp.Member(db, r, r.Param("orgId")).ConfigureAwait(false);
-        AforoApp.RequireRole(me, AforoApp.OwnerRole);
-        var data = r.Validated("MembershipCreate");
-        var email = data["email"]!.GetValue<string>().ToLowerInvariant();
-        var u = await db.Users.FirstOrDefaultAsync(x => x.EmailLower == email, r.Ct).ConfigureAwait(false)
-            ?? throw ProblemException.Invalid("/email", "user_unknown"); // issue #3: the oracle answers 422
-        if (await db.Memberships.AnyAsync(m => m.OrgId == me.OrgId && m.UserId == u.Id, r.Ct).ConfigureAwait(false))
-        {
-            throw new ProblemException("member-exists");
-        }
-        var m = new Membership { OrgId = me.OrgId, UserId = u.Id, Role = data["role"]!.GetValue<string>(), CreatedAt = app.Now };
-        db.Memberships.Add(m);
-        app.Audit(db, r, me.OrgId, "membership.create", "membership", u.Id, JsonPatch.Creation(Views.Member(m, u)));
-        return MemberReply(201, m, u, "Location", $"{AforoApp.ApiBase}/orgs/{me.OrgId}/members/{u.Id}");
-    });
 
     public static async Task<Reply> GetMember(AforoApp app, Req r)
     {

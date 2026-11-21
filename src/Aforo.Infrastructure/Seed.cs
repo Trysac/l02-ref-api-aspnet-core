@@ -56,7 +56,7 @@ public static class SeedLoader
 {
     private static readonly string[] Tables =
     [
-        "WebhookDeliveries", "AuditEntries", "CalendarTokens", "IdempotencyRecords", "RefreshTokens",
+        "WebhookDeliveries", "AuditEntries", "Invitations", "CalendarTokens", "IdempotencyRecords", "RefreshTokens",
         "RevokedFamilies", "Bookings", "Events", "Venues", "Memberships", "WebhookSubscriptions",
         "Organizations", "Users",
     ];

@@ -140,11 +140,11 @@ public sealed class ApiFlowTests(AforoFactory factory)
         Assert.Equal(400, (await api.Get(Seed.Org + "/members?cursor=garbage", owner)).Status);
 
         Assert.Equal(403, (await api.Post(Seed.Org + "/members", member, new { email = Seed.Lucia, role = "member" })).Status);
-        Assert.Equal(422, (await api.Post(Seed.Org + "/members", owner, new { email = "ghost@aforo.example", role = "member" })).Status);
-        var added = await api.Post(Seed.Org + "/members", owner, new { email = Seed.Lucia, role = "member" });
+        var invited = await api.Post(Seed.Org + "/members", owner, new { email = Seed.Lucia, role = "member" });
+        Assert.Equal(202, invited.Status); // spec 2.0 (RN-15): an invitation the invitee accepts
+        var added = await api.Post($"/api/v1/me/invitations/{invited.Json["id"]!.GetValue<string>()}/accept", outsider);
         Assert.Equal(201, added.Status);
         var luciaId = added.Json["userId"]!.GetValue<string>();
-        Assert.Equal(409, (await api.Post(Seed.Org + "/members", owner, new { email = Seed.Lucia, role = "member" })).Status);
         var got = await api.Get($"{Seed.Org}/members/{luciaId}", owner);
         Assert.Equal(200, got.Status);
         var etag = got.Header("ETag")!;

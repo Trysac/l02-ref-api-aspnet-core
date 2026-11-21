@@ -10,7 +10,7 @@ using YamlDotNet.RepresentationModel;
 namespace Aforo.Api;
 
 /// <summary>
-/// The Aforo contract 1.1.0 embedded in the assembly (copied from the pinned spec; a test fails if
+/// The Aforo contract 2.0.0 embedded in the assembly (copied from the pinned spec; a test fails if
 /// the copies drift): OpenAPI, problem catalog and seed.
 /// </summary>
 public static class Contract

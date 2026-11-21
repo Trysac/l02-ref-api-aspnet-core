@@ -130,12 +130,12 @@ public sealed class Settings
 public sealed record RateDecision(bool Allowed, IReadOnlyDictionary<string, string> Headers);
 
 /// <summary>
-/// Fixed 60-second windows that start at the first hit and use real elapsed time (spec §3.5),
-/// one per (policy, subject). In process: L02 runs one instance in local-lite.
+/// Fixed windows (60 s; 600 s for `invite`, spec 2.0) that start at the first hit and use real
+/// elapsed time (spec §3.5), one per (policy, subject). In process: L02 runs one instance in local-lite.
 /// </summary>
 public sealed class RateLimiter
 {
-    private readonly ConcurrentDictionary<string, (long Start, int Used)> windows = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, (long Start, int Used, int Window)> windows = new(StringComparer.Ordinal);
     private readonly Lock gate = new();
     private long lastSweep = Stopwatch.GetTimestamp();
 
@@ -149,7 +149,7 @@ public sealed class RateLimiter
         lastSweep = now;
         foreach (var (key, w) in windows)
         {
-            if (Stopwatch.GetElapsedTime(w.Start, now).TotalSeconds >= 60)
+            if (Stopwatch.GetElapsedTime(w.Start, now).TotalSeconds >= w.Window) // each window keeps its own length
             {
                 windows.TryRemove(key, out _);
             }
@@ -188,7 +188,7 @@ public sealed class RateLimiter
         lock (gate)
         {
             Sweep(now);
-            (start, used) = windows.TryGetValue(key, out var w) ? w : (now, 0);
+            (start, used) = windows.TryGetValue(key, out var w) ? (w.Start, w.Used) : (now, 0);
             if (Stopwatch.GetElapsedTime(start, now).TotalSeconds >= windowSeconds)
             {
                 (start, used) = (now, 0);
@@ -198,7 +198,7 @@ public sealed class RateLimiter
             {
                 used++;
             }
-            windows[key] = (start, used);
+            windows[key] = (start, used, windowSeconds);
         }
         var reset = Math.Max(1, (int)Math.Ceiling(windowSeconds - Stopwatch.GetElapsedTime(start, now).TotalSeconds));
         var remaining = Math.Max(0, quota - used);
@@ -215,4 +215,21 @@ public sealed class RateLimiter
     }
 
     public void Clear() => windows.Clear();
+
+    /// <summary>Two policies on one request (`user` and `invite`): both listed in each header (spec §3.5).</summary>
+    public static RateDecision Merge(RateDecision first, RateDecision second)
+    {
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
+        var headers = new Dictionary<string, string>(first.Headers, StringComparer.Ordinal);
+        foreach (var name in new[] { "RateLimit-Policy", "RateLimit" })
+        {
+            headers[name] = first.Headers[name] + ", " + second.Headers[name];
+        }
+        if (second.Headers.TryGetValue("Retry-After", out var retry))
+        {
+            headers["Retry-After"] = retry;
+        }
+        return new RateDecision(first.Allowed && second.Allowed, headers);
+    }
 }

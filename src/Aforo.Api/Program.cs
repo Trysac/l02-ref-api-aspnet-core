@@ -126,14 +126,18 @@ internal static class Routes
         P("POST", "/api/v1/auth/refresh", AuthEndpoints.Refresh, "refresh"),
         A("POST", "/api/v1/auth/logout", AuthEndpoints.Logout),
         A("GET", "/api/v1/me", AuthEndpoints.Me),
+        A("GET", "/api/v1/me/invitations", InvitationEndpoints.ListMine),
+        A("POST", "/api/v1/me/invitations/{invitationId}/accept", InvitationEndpoints.Accept),
         A("GET", "/api/v1/orgs", TenancyEndpoints.ListOrgs),
         A("POST", "/api/v1/orgs", TenancyEndpoints.CreateOrg),
         A("GET", Org, TenancyEndpoints.GetOrg),
         A("GET", Org + "/members", TenancyEndpoints.ListMembers),
-        A("POST", Org + "/members", TenancyEndpoints.AddMember),
+        new("POST", Org + "/members", InvitationEndpoints.AddMember, UserLimit: "invite"), // spec 2.0 (RN-15, §3.5)
         A("GET", Org + "/members/{userId}", TenancyEndpoints.GetMember),
         A("PATCH", Org + "/members/{userId}", TenancyEndpoints.UpdateMember),
         A("DELETE", Org + "/members/{userId}", TenancyEndpoints.RemoveMember),
+        A("GET", Org + "/invitations", InvitationEndpoints.List),
+        A("DELETE", Org + "/invitations/{invitationId}", InvitationEndpoints.Revoke),
         A("GET", Org + "/venues", TenancyEndpoints.ListVenues),
         A("POST", Org + "/venues", TenancyEndpoints.CreateVenue),
         A("GET", Org + "/venues/{venueId}", TenancyEndpoints.GetVenue),
@@ -205,7 +209,7 @@ internal static class Policies
                 gaps++;
             }
             var auth = r.TestOnly ? "none (test mode only)" : r.Auth ? "Bearer (ES256)" : "none (public)";
-            var limit = r.IpLimit is { } p ? $"per IP: {p}" : r.Auth ? "per user: 120/min" : "-";
+            var limit = r.IpLimit is { } p ? $"per IP: {p}" : r.UserLimit is { } u ? $"per user: 120/min, {u}: 20/10 min" : r.Auth ? "per user: 120/min" : "-";
             sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"| {r.Method} | `{r.Template}` | {auth} | {limit} | {note} |").Append('\n');
         }
         sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"\nRoutes: {routes.Count}. Gaps: {gaps}.\n");

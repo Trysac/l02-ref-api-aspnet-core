@@ -11,7 +11,7 @@ public static class ExtraEndpoints
 {
     private sealed record CalendarClaims(string O, string T, string K = "calendar"); // K: purpose tag (review S8)
 
-    private static readonly string[] AuditTypes = ["organization", "membership", "venue", "event", "booking", "webhook", "calendar_token"];
+    private static readonly string[] AuditTypes = ["organization", "membership", "invitation", "venue", "event", "booking", "webhook", "calendar_token"];
 
     public static Task<Reply> CreateCalendarToken(AforoApp app, Req r) => app.Tx(r, async (db, _) =>
     {

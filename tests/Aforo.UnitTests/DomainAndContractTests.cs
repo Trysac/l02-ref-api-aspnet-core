@@ -121,7 +121,7 @@ public sealed class DomainAndContractTests
     [Fact]
     public void Embedded_contract_matches_the_pinned_spec()
     {
-        Assert.Equal("1.1.0", Contract.OpenApi["info"]!["version"]!.GetValue<string>());
+        Assert.Equal("2.0.0", Contract.OpenApi["info"]!["version"]!.GetValue<string>());
         Assert.NotEmpty(Contract.Problems);
         Assert.NotEmpty(Contract.LoadSeed().Events);
         var spec = Path.Combine(Root(), ".aforo-spec", "contract", "openapi.yaml");

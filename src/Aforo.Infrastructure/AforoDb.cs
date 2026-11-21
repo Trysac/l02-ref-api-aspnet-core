@@ -24,6 +24,7 @@ public sealed class AforoDb(DbContextOptions<AforoDb> options) : DbContext(optio
     public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<CalendarToken> CalendarTokens => Set<CalendarToken>();
+    public DbSet<Invitation> Invitations => Set<Invitation>();
 
     // EF creates the converters by reflection: keep their constructors when trimming (ADR 0003).
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(UtcConverter))]
@@ -125,6 +126,19 @@ public sealed class AforoDb(DbContextOptions<AforoDb> options) : DbContext(optio
         {
             e.HasKey(x => x.Seq);
             e.HasIndex(x => x.Id).IsUnique();
+        });
+        b.Entity<Invitation>(e =>
+        {
+            // Spec 2.0 (RN-15): looked up by (org, normalized email) and by invitee email.
+            e.HasKey(x => x.Seq);
+            e.HasIndex(x => x.Id).IsUnique();
+            e.HasIndex(x => new { x.OrgId, x.EmailLower });
+            e.HasIndex(x => x.EmailLower);
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Invitations_Role", "Role IN ('owner', 'staff', 'member')");
+                t.HasCheckConstraint("CK_Invitations_Status", "Status IN ('pending', 'accepted', 'revoked')");
+            });
         });
     }
 

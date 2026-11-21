@@ -3,7 +3,7 @@ schema: r1-impl.v1
 id: L02
 repo: l02-ref-api-aspnet-core
 kind: api
-conformsTo: 1.x
+conformsTo: 2.x
 stack:
   language: { name: csharp, version: "14" }
   framework: { name: aspnetcore, version: "10.0.15" }

@@ -15,6 +15,8 @@ non-members, then 403). `/metrics` (public, scraped) is mapped by the exporter.
 | POST | `/api/v1/auth/refresh` | none (public) | per IP: refresh |  |
 | POST | `/api/v1/auth/register` | none (public) | per IP: register |  |
 | GET | `/api/v1/me` | Bearer (ES256) | per user: 120/min |  |
+| GET | `/api/v1/me/invitations` | Bearer (ES256) | per user: 120/min |  |
+| POST | `/api/v1/me/invitations/{invitationId}/accept` | Bearer (ES256) | per user: 120/min |  |
 | GET | `/api/v1/orgs` | Bearer (ES256) | per user: 120/min |  |
 | POST | `/api/v1/orgs` | Bearer (ES256) | per user: 120/min |  |
 | GET | `/api/v1/orgs/{orgId}` | Bearer (ES256) | per user: 120/min |  |
@@ -35,9 +37,11 @@ non-members, then 403). `/metrics` (public, scraped) is mapped by the exporter.
 | GET | `/api/v1/orgs/{orgId}/events/{eventId}/bookings.csv` | Bearer (ES256) | per user: 120/min |  |
 | POST | `/api/v1/orgs/{orgId}/events/{eventId}/cancel` | Bearer (ES256) | per user: 120/min |  |
 | POST | `/api/v1/orgs/{orgId}/events/{eventId}/publish` | Bearer (ES256) | per user: 120/min |  |
+| GET | `/api/v1/orgs/{orgId}/invitations` | Bearer (ES256) | per user: 120/min |  |
+| DELETE | `/api/v1/orgs/{orgId}/invitations/{invitationId}` | Bearer (ES256) | per user: 120/min |  |
 | GET | `/api/v1/orgs/{orgId}/me/bookings` | Bearer (ES256) | per user: 120/min |  |
 | GET | `/api/v1/orgs/{orgId}/members` | Bearer (ES256) | per user: 120/min |  |
-| POST | `/api/v1/orgs/{orgId}/members` | Bearer (ES256) | per user: 120/min |  |
+| POST | `/api/v1/orgs/{orgId}/members` | Bearer (ES256) | per user: 120/min, invite: 20/10 min |  |
 | DELETE | `/api/v1/orgs/{orgId}/members/{userId}` | Bearer (ES256) | per user: 120/min |  |
 | GET | `/api/v1/orgs/{orgId}/members/{userId}` | Bearer (ES256) | per user: 120/min |  |
 | PATCH | `/api/v1/orgs/{orgId}/members/{userId}` | Bearer (ES256) | per user: 120/min |  |
@@ -55,4 +59,4 @@ non-members, then 403). `/metrics` (public, scraped) is mapped by the exporter.
 | GET | `/openapi.json` | none (public) | - |  |
 | GET | `/readyz` | none (public) | - |  |
 
-Routes: 48. Gaps: 0.
+Routes: 52. Gaps: 0.

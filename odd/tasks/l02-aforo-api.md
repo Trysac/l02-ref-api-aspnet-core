@@ -1,6 +1,6 @@
 # L02 Aforo API in C# / ASP.NET Core
 
-Objective: Implement the full Aforo contract 1.0.0 on .NET 10 with optimistic concurrency and measured retries, green on the shared conformance suite.
+Objective: Implement the full Aforo contract (1.0.0, then 1.1.0) on .NET 10 with optimistic concurrency and measured retries, green on the shared conformance suite.
 Branch: `main`
 Delivery: direct merge to main after local `make ci` (protocol §2.1, no pull requests)
 Runner: `python scripts/run_ci.py ci`
@@ -18,6 +18,7 @@ Sources: `00a/01-planificacion/27b-portafolio-fichas/L02-ref-api-aspnet-core.md`
 - S9 Measurements: AOT/ReadyToRun (u710 warnings), retries and p99 in the race, JIT vs ReadyToRun/AOT size and startup, memory with SQL Server (ADR 0003).
 - S10 Docs: ADR-0001 "Optimista con rowversion y reintento", ADR-0002 "Minimal APIs frente a controladores", ADR-0003 "AOT: qué se pudo y qué no"; README EN/ES; `aforo.impl.yaml`.
 - S11 Protocol obligations: devlog v1, seguimiento-v2, `portfolio.yaml`, local gates, §9.
+- S12 Contract 1.1.0 (r1-aforo-spec `v1.1.0`, `docs/spec.md` RN-09, RN-12, RN-13, RN-14, §3.8): "A `PATCH` (event, venue or member) that changes no field is a no-op: after the same checks it answers `200` with the current representation, keeps `version` and the ETag, writes no audit entry and emits no webhook." and "`DTSTART` and `DTEND` in UTC, `YYYYMMDDTHHMMSSZ`, with no `TZID` and no `VTIMEZONE`".
 
 ## Tasks
 | ID | Task | Specs | Route | Status | Commit |
@@ -35,6 +36,7 @@ Sources: `00a/01-planificacion/27b-portafolio-fichas/L02-ref-api-aspnet-core.md`
 | T11 | README EN/ES, ADRs, manifests, reviews, release | S10, S11 | inline | done (reviews resolved, full 344/344 on c89ceb3, tag v1.0.0) | 439609a, c89ceb3 |
 | T12 | Review ADRs tagged revisable-por-miguel (0001-0005) | S10 | user | needs-miguel (accept or change each ADR) | |
 | T13 | Make the repository public when decided | S1 | user | needs-miguel (kept private by Miguel's instruction) | |
+| T14 | Follow contract 1.1.0: no-op PATCH (#7), iCal in UTC (#15); confirm #16-#18 with the suite | S12 | inline | done (RED then GREEN in the own suite, full 350/350 on f5768ad, tag v1.0.1) | f5768ad |
 
 ## Log
 - L1 (2026-11-21) Request (Miguel, AskUserQuestion), verbatim: "Yes, L51 → L04 → L02 → L08".
@@ -42,3 +44,5 @@ Sources: `00a/01-planificacion/27b-portafolio-fichas/L02-ref-api-aspnet-core.md`
 - L3 (2026-11-21) Git identity decided by Miguel (AskUserQuestion), verbatim: "Keep the noreply" (repo-local `Miguel <id+Trysac@users.noreply.github.com>`).
 - L5 (2026-11-21) Open spec question for Miguel (review A10): RN-04 does not say what happens to `waitlistTaken` when an edit lowers capacity or disables the waitlist; L02 follows the oracle (only `capacity-below-taken`). Proposed issue on r1-aforo-spec, not opened by the agent.
 - L4 (2026-11-21) Sheet §13 risk confirmed by measurement: under a 300-client stampede on one event the optimistic path exhausts its retries for 294 of 300 bookings and the conditional fallback decides them; documented in ADR 0001 as a result.
+- L6 (2026-11-21) Spec 1.1.0 brief from the portfolio manager: #7 and #15 change in L02, #16-#18 expected compliant. RED observed (golden iCal, calendar assertions, new `Noop_patch_keeps_version_etag_audit_and_webhooks`), then GREEN; full conformance 350/350 (acceptance 59, security 135, webhooks 6, race 5, contract 47, newman 98) on f5768ad.
+- L7 (2026-11-21) The per-user SDK 10.0.404 in `~/.toolchains` was gone and the machine has only 10.0.403; validation ran with a local, uncommitted `global.json` pointing at 10.0.403 (rollForward cannot go down a patch), which was restored before the push. Committed identity kept as the noreply address per L3, although the brief named another address.

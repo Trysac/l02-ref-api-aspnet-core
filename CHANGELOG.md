@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.0.1] — 2026-11-21
+
+### Changed (contract r1-aforo-spec 1.1.0)
+
+- #7 (RN-09, RN-12): a `PATCH` of an event, venue or member that changes no field is a no-op. After
+  the same checks (auth, validation, `If-Match`, editability) it answers `200` with the current
+  representation, keeps `version` and the ETag, writes no audit entry and emits no webhook. 1.0.0
+  bumped the version, as the oracle then did; ADR 0001 and 0002 now state the 1.1.0 rule.
+- #15 (RN-13): the iCal feed writes `DTSTART`/`DTEND` in UTC (`YYYYMMDDTHHMMSSZ`) with no `TZID` and
+  no `VTIMEZONE` (the fixed-offset `VTIMEZONE` of non-seed zones was wrong across DST).
+- #16, #17, #18 were already met (revoke twice is `204` with one audit entry; delivery timestamps on
+  the business clock; replays keep the recorded `Content-Language` and `Accept-Language` is q-ranked).
+- Spec pinned at `v1.1.0` (`SPEC_TAG`), embedded contract copies refreshed.
+- Conformance: full profile 350/350 on `f5768ad`.
+
 ## [1.0.0] — 2026-11-21
 
 ### Added

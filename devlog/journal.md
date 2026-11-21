@@ -32,3 +32,10 @@
   correctness bug in the booking core; dispatcher lifecycle, SQL paging, async argon2 slots, rate
   limiter memory, IP normalization and several doc claims fixed (docs/reviews/README.md).
 - 07:35 Full profile 344/344 on the clean commit c89ceb3. Release 1.0.0.
+- 15:58 Contract 1.1.0 (branch `feat/spec-1.1`). #7: a PATCH of an event, venue or member that
+  changes nothing returns early with the current representation (no version bump, audit or
+  webhook); ADR 0001 and 0002 rewritten. #15: the iCal feed is UTC only, the VTIMEZONE tables and
+  `FeedEvent.TimeZone` are gone. #16-#18 needed no change. Full profile 350/350 on f5768ad.
+- Learned: SDK resolution reads `global.json` from the working directory and never rolls a patch
+  back, so a missing per-user 10.0.404 blocks every `dotnet` call; a Python heredoc turned the CRLF
+  escapes in new C# strings into real line breaks (the CLAUDE.md warning applies to Python too).

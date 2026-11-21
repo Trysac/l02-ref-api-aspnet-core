@@ -58,7 +58,7 @@ Detalles y motivos en el [ADR 0003](docs/adr/0003-aot-what-worked-and-what-did-n
 
 ## Arranque en 3 comandos
 
-SDK de .NET 10.0.404 (por usuario, `global.json`), Python 3 y `uv` para la suite. Local-lite no
+SDK de .NET 10.0.403 o un parche posterior (`global.json`), Python 3 y `uv` para la suite. Local-lite no
 necesita Docker.
 
 ```bash

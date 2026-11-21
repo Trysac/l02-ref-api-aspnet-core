@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2] — 2026-11-21
+
+### Changed
+
+- `global.json` pins the .NET SDK to 10.0.403 with `rollForward: latestPatch` (was 10.0.404), so
+  the machine's 10.0.403 and any later patch build the repository. No code change.
+
 ## [1.0.1] — 2026-11-21
 
 ### Changed (contract r1-aforo-spec 1.1.0)

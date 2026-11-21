@@ -8,7 +8,7 @@ stack:
   language: { name: csharp, version: "14" }
   framework: { name: aspnetcore, version: "10.0.15" }
   libraries:
-    - { name: dotnet-sdk, version: "10.0.404" }
+    - { name: dotnet-sdk, version: "10.0.403" }
     - { name: efcore, version: "10.0.15" }
     - { name: efcore-sqlite, version: "10.0.15" } # local-lite; SQL Server provider is docker-phase D1
     - { name: microsoft-identitymodel-jsonwebtokens, version: "8.23.0" }

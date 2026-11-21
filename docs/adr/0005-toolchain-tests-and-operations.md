@@ -13,7 +13,7 @@ toolchains, no global installs and a local CI that every push runs.
 
 ## Decision
 
-- **SDK**: .NET 10.0.404 (LTS) per user in `~/.toolchains/dotnet`, pinned in `global.json`
+- **SDK**: .NET 10.0.403 (LTS) or a later patch, pinned in `global.json` with `rollForward: latestPatch` (lowered from 10.0.404 on 2026-11-21: the per-user 10.0.404 was gone and roll-forward never goes down a patch)
   (`rollForward: latestPatch`). `scripts/tools.py` finds it and sets `DOTNET_ROOT`.
 - **EF Core 10.0.15**, not 11: EF Core 11 targets .NET 11 (not LTS).
 - **Tests**: xUnit v3 4.0.3 on Microsoft.Testing.Platform. On the .NET 10 SDK `dotnet test` no

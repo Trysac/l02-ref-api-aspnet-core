@@ -57,7 +57,7 @@ Details and the reasons in [ADR 0003](docs/adr/0003-aot-what-worked-and-what-did
 
 ## Start in 3 commands
 
-.NET SDK 10.0.404 (per user, `global.json`), Python 3 and `uv` for the suite. No Docker needed for
+.NET SDK 10.0.403 or a later patch (`global.json`), Python 3 and `uv` for the suite. No Docker needed for
 local-lite.
 
 ```bash

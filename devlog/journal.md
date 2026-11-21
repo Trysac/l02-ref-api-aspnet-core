@@ -39,3 +39,4 @@
 - Learned: SDK resolution reads `global.json` from the working directory and never rolls a patch
   back, so a missing per-user 10.0.404 blocks every `dotnet` call; a Python heredoc turned the CRLF
   escapes in new C# strings into real line breaks (the CLAUDE.md warning applies to Python too).
+- v1.0.2: SDK pin lowered to 10.0.403 with `rollForward: latestPatch` (manager's decision: change the pin, install nothing); docs, ADR 0005 and `aforo.impl.yaml` updated.

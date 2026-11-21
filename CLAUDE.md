@@ -17,7 +17,7 @@ inside `done`. No secrets or client data in these files.
 - The error precedence of spec §3.1 lives in `HttpPipeline.Run` and in each use case; keep it.
 - No Docker (protocol §3.0): local-lite is SQLite with one write gate; SQL Server 2022 work is
   listed in `odd/tasks/docker-phase.md`.
-- Toolchain per user: `~/.toolchains/dotnet` (SDK 10.0.404, `global.json`); local tools in
+- Toolchain: .NET SDK 10.0.403 or a later patch (`global.json`, `rollForward: latestPatch`); local tools in
   `dotnet-tools.json` (dotnet-ef, Stryker). Never install anything globally.
 - Validation is local: `python scripts/run_ci.py ci` (the pre-push hook runs it); `e2e` before a
   release. Coverage ≥ 85 % lines, Stryker ≥ 70 %, `dotnet format` clean, 0 policy gaps.

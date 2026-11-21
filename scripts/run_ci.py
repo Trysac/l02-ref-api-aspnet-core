@@ -36,10 +36,16 @@ VERSION = os.environ.get("AFORO_VERSION") or "1.0.0-dev"
 BUILD: Step = ("publish", dotnet("publish", "src/Aforo.Api", "-c", "Release", "-o", "bin/aforo",
                                  f"-p:Version={VERSION}", "-v", "q"))
 
+EF = ["--project", "src/Aforo.Infrastructure", "--startup-project", "src/Aforo.Infrastructure"]
+BUNDLE: Step = ("migrations-bundle", dotnet("tool", "run", "dotnet-ef", "migrations", "bundle", *EF,
+                                           "-o", f"bin/efbundle{'.exe' if os.name == 'nt' else ''}", "--force"))
+
 TARGETS: dict[str, list[Step]] = {
     "ci": [
         ("format", dotnet("format", "Aforo.slnx", "--verify-no-changes", "-v", "q")),
         ("build", dotnet("build", "Aforo.slnx", "-c", "Release", "-v", "q")),  # analyzers as errors
+        ("tool-restore", dotnet("tool", "restore")),
+        ("migrations-drift", dotnet("tool", "run", "dotnet-ef", "migrations", "has-pending-model-changes", *EF)),
         ("unit-and-coverage", [*PY, "scripts/dotnet_test.py", "--threshold", "85"]),
         ("mutation", [*PY, "scripts/checks.py", "mutation"]),
         BUILD,
@@ -51,7 +57,7 @@ TARGETS: dict[str, list[Step]] = {
     "e2e": [BUILD, ("conformance-full", [*PY, "scripts/conformance.py"])],
     "eval": [BUILD, ("acceptance", [*PY, "scripts/conformance.py", "--only", "acceptance"])],
     "load": [BUILD, ("race", [*PY, "scripts/conformance.py", "--only", "race"])],
-    "build": [BUILD],
+    "build": [BUILD, ("tool-restore", dotnet("tool", "restore")), BUNDLE],
 }
 
 

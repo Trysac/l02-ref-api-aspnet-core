@@ -32,7 +32,7 @@ public sealed class Store : IAsyncDisposable
 
     public string Path { get; }
 
-    /// <summary>Creates the schema (or keeps it) and turns WAL on.</summary>
+    /// <summary>Applies pending migrations and turns WAL on; fresh = start from an empty file.</summary>
     public async Task InitializeAsync(bool fresh, CancellationToken ct = default)
     {
         if (fresh)
@@ -43,7 +43,7 @@ public sealed class Store : IAsyncDisposable
             }
         }
         await using var db = NewContext();
-        await db.Database.EnsureCreatedAsync(ct).ConfigureAwait(false);
+        await db.Database.MigrateAsync(ct).ConfigureAwait(false); // Migrations/ (dotnet ef), also as a bundle in CI
         await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", ct).ConfigureAwait(false);
     }
 

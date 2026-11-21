@@ -82,7 +82,11 @@ def app(port: int, test_mode: bool) -> Iterator[str]:
         raise SystemExit(f"port {port} busy: stop the other server first")
     env = {**tool_env(), "AFORO_TEST_MODE": "true" if test_mode else "false",
            "AFORO_PORT": str(port), "AFORO_ADDR": "127.0.0.1"}
-    env.pop("AFORO_DB_URL", None)  # each instance gets its own temp database
+    db = ROOT / "reports" / f"conformance-{port}.db"  # a fresh database per run and instance
+    db.parent.mkdir(parents=True, exist_ok=True)
+    for suffix in ("", "-wal", "-shm"):
+        Path(f"{db}{suffix}").unlink(missing_ok=True)
+    env["AFORO_DB_URL"] = str(db)
     if test_mode:
         env["AFORO_CLOCK_FIXED"] = "2027-03-01T12:00:00Z"
     else:  # throwaway key material for the non-test probe (config refuses to start without it)

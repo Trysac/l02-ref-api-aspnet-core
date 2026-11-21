@@ -12,3 +12,4 @@ evidence/local/
 deploy/secrets/
 .vs/
 design-time.db*
+artifacts/

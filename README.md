@@ -1,0 +1,126 @@
+# Aforo API · C# / ASP.NET Core
+
+[Español](README.es.md)
+
+![conformance](https://img.shields.io/badge/aforo%20conformance-344%2F344-brightgreen)
+![coverage](https://img.shields.io/badge/coverage-96%25-brightgreen)
+![mutation](https://img.shields.io/badge/mutation-84%25-brightgreen)
+![dotnet](https://img.shields.io/badge/.NET-10%20LTS-blue)
+![license](https://img.shields.io/badge/license-MIT-blue)
+
+A booking API for events with limited seats (talks, workshops, rooms) that never sells a seat it
+does not have. It implements the shared [Aforo contract 1.0.0](https://github.com/Trysac/r1-aforo-spec)
+(OpenAPI 3.1, 41 operations) on .NET 10 and is graded by the family's black-box conformance suite.
+This is the R1 twin of **optimistic concurrency**: every booking reads, decides and saves against
+a concurrency token, retries up to five times when it loses, and falls back to a conditional
+`UPDATE` when optimism stops paying. The cost of that choice is measured, not assumed.
+
+## Results
+
+| Check | Result | Evidence |
+|---|---|---|
+| Conformance, full profile (acceptance, security, webhooks, race, Schemathesis with 500 examples per operation, Newman) | **344 / 344** | [`evidence/`](evidence/) |
+| Conformance, fast profile (every `ci` run) | 246 / 246 | `devlog/ci.jsonl` |
+| Own tests: 49 unit + 10 integration, including a 300-task race with `Parallel.ForEachAsync` | 59 / 59 | `make test` |
+| Line coverage (coverlet, unit + integration merged) | 96.7 % (gate 85 %) | `reports/dotnet/coverage.json` |
+| Mutation score (Stryker.NET on the domain) | 84.5 % (break 70 %) | `make mutation` |
+| Endpoint policy report (u709): routes whose authentication disagrees with the contract | 0 of 48 | [`docs/endpoint-policies.md`](docs/endpoint-policies.md) |
+
+### The 300-user stampede
+
+`make bench` releases 300 clients at once (one seat each, own idempotency keys) against the
+published build, five rounds ([ADR 0001](docs/adr/0001-optimistic-concurrency-with-fallback.md)):
+
+| Scenario | Optimistic retries per round | Fallbacks per round | p99 booking | Invariants |
+|---|---|---|---|---|
+| 300 clients, one 50-seat event | 1,476 | 294 of 300 | ≈ 3.0 s | exact: 50 confirmed, 25 waitlisted, 225 full |
+| the same 300 clients on 300 events | 0 | 0 | ≈ 1.1 s | exact |
+
+Optimism wins when writers touch different rows and loses badly on one hot row: there the sheet's
+fallback (a conditional `UPDATE`) decides almost every booking, and the five lost attempts triple
+the tail latency. These figures are on SQLite's single writer (local-lite); SQL Server numbers
+come with the docker phase.
+
+### JIT, ReadyToRun and AOT
+
+| Variant | Size | Ready (median) | Works |
+|---|---|---|---|
+| JIT | 120.4 MB | 2,626 ms | yes |
+| ReadyToRun | 43.6 MB | 1,606 ms | yes |
+| ReadyToRun + trimmed | 78.5 MB | - | no: EF Core needs reflection |
+| Native AOT (51 warnings) | 48.6 MB | - | no: EF Core needs a compiled model |
+
+Details and the reasons in [ADR 0003](docs/adr/0003-aot-what-worked-and-what-did-not.md).
+
+## Start in 3 commands
+
+.NET SDK 10.0.404 (per user, `global.json`), Python 3 and `uv` for the suite. No Docker needed for
+local-lite.
+
+```bash
+make setup           # pin r1-aforo-spec v1.0.0 in .aforo-spec, install the suite, restore local tools
+make up              # API in test mode on 127.0.0.1:20280 (SQLite)
+make e2e             # full conformance profile against two fresh instances
+```
+
+Without `make`: `python scripts/run_ci.py ci | e2e | eval | load | build`.
+
+| Port (127.0.0.1) | Use |
+|---|---|
+| 20280 | API in test mode (`make up`, conformance target) |
+| 20281 | non-test probe instance (`--non-test-target`) |
+| 20290-20296 | measurement runs (`make bench`, `make measure`) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  c[client] --> p[HttpPipeline: 405, 413, test-only 404, IP 429, 401, user 429]
+  p --> u[use cases: 404, 403, 400, 422, 428/412, 409]
+  u -->|snapshot reads| r[(SQLite readers, WAL)]
+  u -->|one transaction per mutation, concurrency token checked| w[(SQLite single writer)]
+  w -->|outbox rows| d[Dispatcher BackgroundService]
+  d -->|HMAC-signed POST, SSRF guard per attempt| hook[webhook receivers]
+```
+
+- `src/Aforo.Domain`: pure rules (RN-01 to RN-08), timestamps, JSON Patch, CSV, iCalendar.
+- `src/Aforo.Infrastructure`: EF Core 10 model and migrations, the store and its write gate, seed
+  loader, security (ES256 tokens, argon2id, signer, AES-GCM secret box, SSRF guard).
+- `src/Aforo.Api`: Minimal APIs mapped from one route table, the precedence pipeline, the
+  contract's JSON Schema validator and problem catalog, use cases, dispatcher, OpenTelemetry.
+- `tests/`: xUnit v3 on Microsoft.Testing.Platform; `WebApplicationFactory` for the integration
+  tests.
+- Production design: SQL Server 2022, `rowversion`, `UPDLOCK, READPAST`, a chiseled image
+  (`compose.yaml`, `Dockerfile`, docker phase).
+
+## Decisions
+
+| ADR | Decision |
+|---|---|
+| [0001](docs/adr/0001-optimistic-concurrency-with-fallback.md) | Optimistic concurrency token, 5 retries with jitter, conditional `UPDATE` fallback |
+| [0002](docs/adr/0002-minimal-apis-with-an-own-pipeline.md) | Minimal APIs with an own contract pipeline instead of controllers and stock filters |
+| [0003](docs/adr/0003-aot-what-worked-and-what-did-not.md) | AOT: what worked and what did not; ship ReadyToRun |
+| [0004](docs/adr/0004-local-lite-sqlite-and-the-sql-server-design.md) | Local-lite on SQLite with one write gate; SQL Server 2022 in the docker phase |
+| [0005](docs/adr/0005-toolchain-tests-and-operations.md) | Toolchain, test stack (MTP, coverlet.MTP, Stryker) and operations defaults |
+
+## How it was built
+
+All code and docs were written by an AI coding agent (Claude) in one session (100 % generated),
+from the R1 sheets, the contract and the spec's reference oracle. Every step is logged in
+[`devlog/`](devlog/) (tokens, time, errors): see [`docs/development-report.md`](docs/development-report.md).
+Independent agent reviews are in [`docs/reviews/`](docs/reviews/). The owner reviews the ADRs
+marked `revisable-por-miguel`.
+
+## Limitations
+
+- Local-lite runs on SQLite with one writer, so the races prove the use cases stay exact under
+  concurrent HTTP traffic, not EF Core against concurrent SQL Server transactions. SQL Server,
+  Testcontainers, the image, Trivy, ZAP and the SQL Server bench are the docker phase
+  ([`odd/tasks/docker-phase.md`](odd/tasks/docker-phase.md)).
+- Rate limits and in-flight idempotency markers live in process memory: one replica.
+- No public deployment: the API is a local demo (R1 sheet).
+
+## Work with me
+
+Need a .NET backend that holds up under concurrency, or a second opinion on one? See the
+[portfolio hub](https://github.com/Trysac).

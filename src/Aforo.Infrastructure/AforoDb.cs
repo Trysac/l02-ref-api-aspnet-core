@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -24,6 +25,9 @@ public sealed class AforoDb(DbContextOptions<AforoDb> options) : DbContext(optio
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<CalendarToken> CalendarTokens => Set<CalendarToken>();
 
+    // EF creates the converters by reflection: keep their constructors when trimming (ADR 0003).
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(UtcConverter))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(UtcNullableConverter))]
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         ArgumentNullException.ThrowIfNull(configurationBuilder);

@@ -18,6 +18,7 @@ public sealed class AforoMetrics : IDisposable
     private readonly Histogram<double> duration;
     private readonly Counter<long> bookings;
     private readonly Counter<long> retries;
+    private readonly Counter<long> fallbacks;
     private readonly Counter<long> attempts;
 
     public AforoMetrics(Func<long> pendingDeliveries)
@@ -26,6 +27,7 @@ public sealed class AforoMetrics : IDisposable
         duration = meter.CreateHistogram<double>("aforo_http_request_duration", "s", "Request latency by route.");
         bookings = meter.CreateCounter<long>("aforo_bookings", description: "Booking outcomes (confirmed, waitlisted, full, promoted).");
         retries = meter.CreateCounter<long>("aforo_booking_conflict_retries", description: "Optimistic booking attempts that lost the race (sheet §3).");
+        fallbacks = meter.CreateCounter<long>("aforo_booking_fallbacks", description: "Bookings decided by the conditional UPDATE after the optimistic retries ran out (ADR 0001).");
         attempts = meter.CreateCounter<long>("aforo_webhook_attempts", description: "Webhook attempts by resulting delivery status.");
         meter.CreateObservableGauge("aforo_outbox_pending", pendingDeliveries, description: "Pending webhook deliveries.");
     }
@@ -42,6 +44,8 @@ public sealed class AforoMetrics : IDisposable
     public void Booking(string outcome) => bookings.Add(1, new KeyValuePair<string, object?>("outcome", outcome));
 
     public void ConflictRetry() => retries.Add(1);
+
+    public void Fallback() => fallbacks.Add(1);
 
     public void Attempt(string outcome) => attempts.Add(1, new KeyValuePair<string, object?>("outcome", outcome));
 

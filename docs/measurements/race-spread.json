@@ -1,0 +1,77 @@
+{
+  "clients": 300,
+  "capacity": 2,
+  "events": 300,
+  "rounds": [
+    {
+      "confirmed": 300,
+      "waitlisted": 0,
+      "full": 0,
+      "serverErrors": 0,
+      "invariantsHold": true,
+      "p50ms": 857.7,
+      "p95ms": 1340.0,
+      "p99ms": 1408.4,
+      "maxms": 1411.9,
+      "optimisticRetries": 0,
+      "fallbacks": 0
+    },
+    {
+      "confirmed": 300,
+      "waitlisted": 0,
+      "full": 0,
+      "serverErrors": 0,
+      "invariantsHold": true,
+      "p50ms": 584.0,
+      "p95ms": 1010.1,
+      "p99ms": 1047.5,
+      "maxms": 1072.3,
+      "optimisticRetries": 0,
+      "fallbacks": 0
+    },
+    {
+      "confirmed": 300,
+      "waitlisted": 0,
+      "full": 0,
+      "serverErrors": 0,
+      "invariantsHold": true,
+      "p50ms": 543.8,
+      "p95ms": 1001.6,
+      "p99ms": 1054.3,
+      "maxms": 1065.9,
+      "optimisticRetries": 0,
+      "fallbacks": 0
+    },
+    {
+      "confirmed": 300,
+      "waitlisted": 0,
+      "full": 0,
+      "serverErrors": 0,
+      "invariantsHold": true,
+      "p50ms": 569.5,
+      "p95ms": 1029.5,
+      "p99ms": 1065.9,
+      "maxms": 1095.1,
+      "optimisticRetries": 0,
+      "fallbacks": 0
+    },
+    {
+      "confirmed": 300,
+      "waitlisted": 0,
+      "full": 0,
+      "serverErrors": 0,
+      "invariantsHold": true,
+      "p50ms": 565.6,
+      "p95ms": 1024.0,
+      "p99ms": 1058.8,
+      "maxms": 1078.0,
+      "optimisticRetries": 0,
+      "fallbacks": 0
+    }
+  ],
+  "allInvariantsHold": true,
+  "p99msMedian": 1058.8,
+  "retriesPerRoundMedian": 0,
+  "fallbacksPerRoundMedian": 0,
+  "store": "SQLite local-lite (single write gate); SQL Server numbers are docker-phase D6"
+}

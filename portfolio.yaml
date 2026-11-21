@@ -1,0 +1,46 @@
+# Manifest for the Portfolio Hub (doc 06 §6.1, mesh block §6 bis).
+schemaVersion: 1
+id: l02-ref-api-aspnet-core
+title: Aforo API · C# / ASP.NET Core
+tagline: A .NET booking API that measures what optimistic concurrency really costs
+type: application
+domains: [api-design, concurrency, reference-architecture]
+status: prototype
+featured: false
+period: { start: '2026-11', end: null }
+role: Architect and sole engineer
+stack: [csharp, dotnet, aspnetcore, efcore, sqlite, sqlserver]
+links:
+  repo: https://github.com/Trysac/l02-ref-api-aspnet-core
+  demo: null
+  video: null
+  caseStudy: hub
+problem: 'Booking systems oversell under concurrency; optimistic locking is the textbook answer, but under a stampede on one row it may never converge.'
+outcomes:
+  - 'Full Aforo conformance profile 344/344 (acceptance, security, webhooks, race, Schemathesis, Newman): evidence/.'
+  - '300 simultaneous clients on one 50-seat event: exact counts in every round, with 1,476 optimistic retries and 294 conditional fallbacks per round (p99 about 3.0 s); the same clients on 300 events: 0 retries (p99 about 1.1 s). SQLite local-lite.'
+  - 'ReadyToRun starts 39 % faster and ships 64 % smaller than JIT; trimming and Native AOT build but EF Core needs a compiled model (ADR 0003).'
+evidence:
+  - { kind: conformance, source: evidence/2026-11-21/conformance-L02.json, date: '2026-11-21' }
+  - { kind: benchmark, source: docs/measurements/race.json, date: '2026-11-21' }
+highlights: [optimistic-concurrency, efcore-migrations, mutation-testing, conformance-suite]
+visibility: public
+draft: true
+commercial:
+  name: Aforo API .NET
+  nameValidated: false
+  elevatorPitch: 'An ASP.NET Core 10 implementation of the Aforo contract that uses optimistic concurrency, falls back to a conditional UPDATE under a stampede, and publishes the retry numbers.'
+  proofs:
+    - 'Aforo conformance suite report in evidence/'
+    - 'Stampede measurements in docs/measurements/'
+  audience: '.NET and SQL Server teams; technical due diligence clients'
+  differentiator: 'Graded by an external black-box suite and honest about where its own strategy loses'
+  hook: 'What does EF Core actually do when 300 users book the last 50 seats at once?'
+  keywords: [dotnet, aspnetcore, efcore, concurrency, conformance]
+mesh:
+  provides: [aforo-api-dotnet]
+  consumes: [aforo-contract, aforo-conformance-suite]
+  keys: []
+  resources: []
+  tech: auto
+  related: [r1-aforo-spec, l04-ref-api-go-gin, l01-ref-api-spring-boot]

@@ -1,0 +1,67 @@
+{
+  "rid": "win-x64",
+  "runs": 5,
+  "jit": {
+    "publishOk": true,
+    "warningCodes": [],
+    "warnings": 0,
+    "sizeMB": 120.5,
+    "sizeWithoutSymbolsMB": 120.4,
+    "readyMsMedian": 2626,
+    "readyMsAll": [
+      3728,
+      2135,
+      2640,
+      2626,
+      2140
+    ],
+    "workingSetMBMedian": 143.7,
+    "loginStatus": [
+      200
+    ]
+  },
+  "readytorun": {
+    "publishOk": true,
+    "warningCodes": [],
+    "warnings": 0,
+    "sizeMB": 43.7,
+    "sizeWithoutSymbolsMB": 43.6,
+    "readyMsMedian": 1606,
+    "readyMsAll": [
+      2148,
+      1606,
+      1604,
+      1599,
+      1607
+    ],
+    "workingSetMBMedian": 124.5,
+    "loginStatus": [
+      200
+    ]
+  },
+  "readytorun-trimmed": {
+    "publishOk": true,
+    "warningCodes": [
+      "IL2026",
+      "IL2104"
+    ],
+    "warnings": 24,
+    "sizeMB": 78.6,
+    "sizeWithoutSymbolsMB": 78.5,
+    "runError": "C:\\Users\\jmgom\\dev\\portafolio\\l02-ref-api-aspnet-core\\artifacts\\readytorun-trimmed\\aforo.exe exited with 3762504530"
+  },
+  "aot": {
+    "publishOk": true,
+    "warningCodes": [
+      "IL2026",
+      "IL2104",
+      "IL3002",
+      "IL3050",
+      "IL3053"
+    ],
+    "warnings": 51,
+    "sizeMB": 266.0,
+    "sizeWithoutSymbolsMB": 48.6,
+    "runError": "C:\\Users\\jmgom\\dev\\portafolio\\l02-ref-api-aspnet-core\\artifacts\\aot\\aforo.exe exited with 3221226505"
+  }
+}

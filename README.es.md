@@ -1,0 +1,127 @@
+# Aforo API · C# / ASP.NET Core
+
+[English](README.md)
+
+![conformance](https://img.shields.io/badge/aforo%20conformance-344%2F344-brightgreen)
+![coverage](https://img.shields.io/badge/coverage-96%25-brightgreen)
+![mutation](https://img.shields.io/badge/mutation-84%25-brightgreen)
+![dotnet](https://img.shields.io/badge/.NET-10%20LTS-blue)
+![license](https://img.shields.io/badge/license-MIT-blue)
+
+Una API de reservas para eventos con aforo limitado (charlas, talleres, salas) que nunca vende un
+asiento que no tiene. Implementa el [contrato Aforo 1.0.0](https://github.com/Trysac/r1-aforo-spec)
+(OpenAPI 3.1, 41 operaciones) sobre .NET 10 y la califica la suite de conformidad de caja negra de
+la familia. Es el gemelo de R1 de la **concurrencia optimista**: cada reserva lee, decide y guarda
+contra un token de concurrencia, reintenta hasta cinco veces cuando pierde y recurre a un `UPDATE`
+condicional cuando el optimismo deja de rendir. El costo de esa elección se mide, no se supone.
+
+## Resultados
+
+| Verificación | Resultado | Evidencia |
+|---|---|---|
+| Conformidad, perfil completo (aceptación, seguridad, webhooks, carrera, Schemathesis con 500 ejemplos por operación, Newman) | **344 / 344** | [`evidence/`](evidence/) |
+| Conformidad, perfil rápido (cada `ci`) | 246 / 246 | `devlog/ci.jsonl` |
+| Pruebas propias: 49 unitarias + 10 de integración, con una carrera de 300 tareas con `Parallel.ForEachAsync` | 59 / 59 | `make test` |
+| Cobertura de líneas (coverlet, unitarias + integración combinadas) | 96,7 % (umbral 85 %) | `reports/dotnet/coverage.json` |
+| Puntaje de mutación (Stryker.NET sobre el dominio) | 84,5 % (corte 70 %) | `make mutation` |
+| Informe de políticas por endpoint (u709): rutas cuya autenticación no coincide con el contrato | 0 de 48 | [`docs/endpoint-policies.md`](docs/endpoint-policies.md) |
+
+### La estampida de 300 usuarios
+
+`make bench` suelta 300 clientes a la vez (un asiento cada uno, claves de idempotencia propias)
+contra el build publicado, cinco rondas ([ADR 0001](docs/adr/0001-optimistic-concurrency-with-fallback.md)):
+
+| Escenario | Reintentos optimistas por ronda | Fallbacks por ronda | p99 de reserva | Invariantes |
+|---|---|---|---|---|
+| 300 clientes, un evento de 50 asientos | 1.476 | 294 de 300 | ≈ 3,0 s | exactas: 50 confirmadas, 25 en espera, 225 llenas |
+| los mismos 300 clientes en 300 eventos | 0 | 0 | ≈ 1,1 s | exactas |
+
+El optimismo gana cuando los escritores tocan filas distintas y pierde con claridad en una fila
+caliente: ahí el fallback de la ficha (un `UPDATE` condicional) decide casi todas las reservas, y
+los cinco intentos perdidos triplican la latencia de cola. Estas cifras son sobre el único escritor
+de SQLite (local-lite); las de SQL Server llegan con la fase Docker.
+
+### JIT, ReadyToRun y AOT
+
+| Variante | Tamaño | Listo (mediana) | Funciona |
+|---|---|---|---|
+| JIT | 120,4 MB | 2.626 ms | sí |
+| ReadyToRun | 43,6 MB | 1.606 ms | sí |
+| ReadyToRun + recorte | 78,5 MB | - | no: EF Core necesita reflexión |
+| Native AOT (51 advertencias) | 48,6 MB | - | no: EF Core necesita un modelo compilado |
+
+Detalles y motivos en el [ADR 0003](docs/adr/0003-aot-what-worked-and-what-did-not.md).
+
+## Arranque en 3 comandos
+
+SDK de .NET 10.0.404 (por usuario, `global.json`), Python 3 y `uv` para la suite. Local-lite no
+necesita Docker.
+
+```bash
+make setup           # fija r1-aforo-spec v1.0.0 en .aforo-spec, instala la suite y las herramientas locales
+make up              # API en modo test en 127.0.0.1:20280 (SQLite)
+make e2e             # perfil completo de conformidad contra dos instancias nuevas
+```
+
+Sin `make`: `python scripts/run_ci.py ci | e2e | eval | load | build`.
+
+| Puerto (127.0.0.1) | Uso |
+|---|---|
+| 20280 | API en modo test (`make up`, objetivo de conformidad) |
+| 20281 | instancia de sondeo sin modo test (`--non-test-target`) |
+| 20290-20296 | mediciones (`make bench`, `make measure`) |
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+  c[cliente] --> p[HttpPipeline: 405, 413, 404 test, 429 IP, 401, 429 usuario]
+  p --> u[casos de uso: 404, 403, 400, 422, 428/412, 409]
+  u -->|lecturas de snapshot| r[(lectores SQLite, WAL)]
+  u -->|una transacción por mutación, token verificado| w[(escritor único SQLite)]
+  w -->|filas de outbox| d[Dispatcher BackgroundService]
+  d -->|POST firmado HMAC, guarda SSRF por intento| hook[receptores de webhooks]
+```
+
+- `src/Aforo.Domain`: reglas puras (RN-01 a RN-08), marcas de tiempo, JSON Patch, CSV, iCalendar.
+- `src/Aforo.Infrastructure`: modelo y migraciones de EF Core 10, el almacén y su compuerta de
+  escritura, carga de la semilla, seguridad (tokens ES256, argon2id, firmador, caja AES-GCM, guarda
+  SSRF).
+- `src/Aforo.Api`: Minimal APIs mapeadas desde una tabla de rutas, la canalización de precedencia,
+  el validador JSON Schema y el catálogo de problemas del contrato, casos de uso, despachador,
+  OpenTelemetry.
+- `tests/`: xUnit v3 sobre Microsoft.Testing.Platform; `WebApplicationFactory` para integración.
+- Diseño de producción: SQL Server 2022, `rowversion`, `UPDLOCK, READPAST`, imagen chiseled
+  (`compose.yaml`, `Dockerfile`, fase Docker).
+
+## Decisiones
+
+| ADR | Decisión |
+|---|---|
+| [0001](docs/adr/0001-optimistic-concurrency-with-fallback.md) | Token de concurrencia optimista, 5 reintentos con jitter, fallback con `UPDATE` condicional |
+| [0002](docs/adr/0002-minimal-apis-with-an-own-pipeline.md) | Minimal APIs con una canalización propia del contrato en vez de controladores y filtros estándar |
+| [0003](docs/adr/0003-aot-what-worked-and-what-did-not.md) | AOT: qué funcionó y qué no; se entrega ReadyToRun |
+| [0004](docs/adr/0004-local-lite-sqlite-and-the-sql-server-design.md) | Local-lite en SQLite con una compuerta de escritura; SQL Server 2022 en la fase Docker |
+| [0005](docs/adr/0005-toolchain-tests-and-operations.md) | Toolchain, pila de pruebas (MTP, coverlet.MTP, Stryker) y valores de operación |
+
+## Cómo se construyó
+
+Todo el código y la documentación los escribió un agente de IA (Claude) en una sesión (100 %
+generado), a partir de las fichas R1, el contrato y el oráculo de referencia de la spec. Cada paso
+queda en [`devlog/`](devlog/) (tokens, tiempo, errores): ver
+[`docs/development-report.md`](docs/development-report.md). Las revisiones independientes están en
+[`docs/reviews/`](docs/reviews/). El dueño revisa los ADR marcados `revisable-por-miguel`.
+
+## Limitaciones
+
+- Local-lite corre en SQLite con un escritor, así que las carreras prueban que los casos de uso
+  siguen exactos bajo tráfico HTTP concurrente, no EF Core contra transacciones concurrentes de SQL
+  Server. SQL Server, Testcontainers, la imagen, Trivy, ZAP y el bench sobre SQL Server son la fase
+  Docker ([`odd/tasks/docker-phase.md`](odd/tasks/docker-phase.md)).
+- Los límites de tasa y las marcas de idempotencia en curso viven en memoria del proceso: una réplica.
+- Sin despliegue público: la API es una demo local (ficha R1).
+
+## Trabaja conmigo
+
+¿Necesitas un backend .NET que aguante la concurrencia, o una segunda opinión sobre uno? Mira el
+[hub del portafolio](https://github.com/Trysac).

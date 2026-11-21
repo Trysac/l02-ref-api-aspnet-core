@@ -1,0 +1,29 @@
+# Docker phase (odd/tasks/docker-phase.md D1, D2, D7): not run yet; Docker waits for Miguel's
+# go-ahead. SQL Server 2022 Developer needs at least 2 GB of RAM (sheet section 9).
+name: aforo-l02
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+    env_file: [deploy/secrets/mssql.env] # MSSQL_SA_PASSWORD, never committed
+    mem_limit: 2g
+    ports: ["127.0.0.1:20283:1433"]
+  api:
+    build: .
+    depends_on: [sqlserver]
+    environment:
+      AFORO_WEBHOOK_SECRET_KEY_FILE: /run/secrets/webhook_key
+      AFORO_JWT_PRIVATE_KEY_FILE: /run/secrets/jwt_key
+    env_file: [deploy/secrets/api.env] # AFORO_DB_URL with the SQL Server connection string (D1)
+    secrets: [webhook_key, jwt_key]
+    read_only: true
+    ports: ["127.0.0.1:20280:8080"]
+  jaeger:
+    profiles: [full]
+    image: jaegertracing/jaeger:2.11.0
+    ports: ["127.0.0.1:20286:16686"]
+secrets:
+  webhook_key: { file: deploy/secrets/webhook_key }
+  jwt_key: { file: deploy/secrets/jwt.pem }

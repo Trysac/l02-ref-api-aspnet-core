@@ -102,6 +102,7 @@ public static class BookingEndpoints
                     await Task.Delay(Random.Shared.Next(1, 5 * attempt), r.Ct).ConfigureAwait(false); // jitter
                 }
             }
+            app.Metrics.Fallback(); // the sheet's fallback: retries exhausted, conditional UPDATE (ADR 0001)
             return await Fallback(app, r, userId, eventId, key, hash, seats).ConfigureAwait(false);
         }
         finally

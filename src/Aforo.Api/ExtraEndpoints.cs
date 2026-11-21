@@ -79,9 +79,9 @@ public static class ExtraEndpoints
         var events = await (from e in db.Events
                             join v in db.Venues on e.VenueId equals v.Id
                             where e.OrgId == orgId && e.Status == EventStatus.Published
-                            select new { e, v.TimeZone, v.Name }).ToListAsync(r.Ct).ConfigureAwait(false);
+                            select new { e, v.Name }).ToListAsync(r.Ct).ConfigureAwait(false);
         var feed = events.OrderBy(x => x.e.Start).ThenBy(x => x.e.Seq)
-            .Select(x => new FeedEvent(x.e.Id, x.e.Title, x.e.Description, x.e.Start, x.e.End, x.TimeZone, x.Name, x.e.UpdatedAt)).ToList();
+            .Select(x => new FeedEvent(x.e.Id, x.e.Title, x.e.Description, x.e.Start, x.e.End, x.Name, x.e.UpdatedAt)).ToList();
         return new Reply(200, Raw: System.Text.Encoding.UTF8.GetBytes(Calendar.Render(org.Name, feed, app.Now)),
             Media: "text/calendar; charset=utf-8", Headers: new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Cache-Control"] = "no-store" });
     }

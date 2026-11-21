@@ -211,6 +211,61 @@ public sealed class ApiFlowTests(AforoFactory factory)
         Assert.Equal(409, (await api.Post($"{Seed.Org}/events/{id}/cancel", owner)).Status);
     }
 
+    /// <summary>Spec 1.1.0 (#7, RN-09, RN-12): a PATCH that changes no field keeps the version and
+    /// the ETag, writes no audit entry and emits no webhook; a real change still does all three.</summary>
+    [Fact]
+    public async Task Noop_patch_keeps_version_etag_audit_and_webhooks()
+    {
+        await api.Reset();
+        var owner = await api.Login(Seed.Ava);
+        var eventPath = $"{Seed.Org}/events/{Seed.Open}";
+        var ev = await api.Get(eventPath, owner);
+        var title = ev.Json["title"]!.GetValue<string>();
+        var version = ev.Json["version"]!.GetValue<int>();
+        var audits = await Count($"{Seed.Org}/audit?limit=100", owner);
+        var deliveries = await Count($"{Seed.Org}/webhooks/{Seed.NwWebhook}/deliveries?limit=100", owner);
+
+        for (var i = 0; i < 2; i++) // the old ETag stays current, so repeating it is not a 412
+        {
+            var same = await api.Send("PATCH", eventPath, owner, new { title, capacity = ev.Json["capacity"]!.GetValue<int>() }, Api.IfMatch(ev.Header("ETag")!));
+            Assert.Equal(200, same.Status);
+            Assert.Equal(ev.Header("ETag"), same.Header("ETag"));
+            Assert.Equal(version, same.Json["version"]!.GetValue<int>());
+            Assert.Equal(title, same.Json["title"]!.GetValue<string>());
+        }
+        Assert.Equal(412, (await api.Send("PATCH", eventPath, owner, new { title }, Api.IfMatch("\"stale\""))).Status); // same checks first
+
+        var venuePath = $"{Seed.Org}/venues/{Seed.NwHall}";
+        var venue = await api.Get(venuePath, owner);
+        var sameVenue = await api.Send("PATCH", venuePath, owner, new { name = venue.Json["name"]!.GetValue<string>() }, Api.IfMatch(venue.Header("ETag")!));
+        Assert.Equal(200, sameVenue.Status);
+        Assert.Equal(venue.Header("ETag"), sameVenue.Header("ETag"));
+        Assert.Equal(venue.Json["version"]!.GetValue<int>(), sameVenue.Json["version"]!.GetValue<int>());
+
+        var memberPath = $"{Seed.Org}/members/{Seed.EmmaId}";
+        var member = await api.Get(memberPath, owner);
+        var sameMember = await api.Send("PATCH", memberPath, owner, new { role = member.Json["role"]!.GetValue<string>() }, Api.IfMatch(member.Header("ETag")!));
+        Assert.Equal(200, sameMember.Status);
+        Assert.Equal(member.Header("ETag"), sameMember.Header("ETag"));
+
+        Assert.Equal(audits, await Count($"{Seed.Org}/audit?limit=100", owner));
+        Assert.Equal(deliveries, await Count($"{Seed.Org}/webhooks/{Seed.NwWebhook}/deliveries?limit=100", owner));
+
+        var changed = await api.Send("PATCH", eventPath, owner, new { title = title + " (updated)" }, Api.IfMatch(ev.Header("ETag")!));
+        Assert.Equal(200, changed.Status);
+        Assert.NotEqual(ev.Header("ETag"), changed.Header("ETag"));
+        Assert.Equal(version + 1, changed.Json["version"]!.GetValue<int>());
+        Assert.Equal(audits + 1, await Count($"{Seed.Org}/audit?limit=100", owner));
+        Assert.Equal(deliveries + 1, await Count($"{Seed.Org}/webhooks/{Seed.NwWebhook}/deliveries?limit=100", owner));
+    }
+
+    private async Task<int> Count(string path, string token)
+    {
+        var page = await api.Get(path, token);
+        Assert.Equal(200, page.Status);
+        return page.Json["data"]!.AsArray().Count;
+    }
+
     [Fact]
     public async Task Bookings_idempotency_waitlist_promotion_check_in_and_exports()
     {
@@ -288,7 +343,9 @@ public sealed class ApiFlowTests(AforoFactory factory)
         var feed = await api.Get(created.Json["url"]!.GetValue<string>());
         Assert.Equal(200, feed.Status);
         Assert.Contains("BEGIN:VCALENDAR", feed.Text, StringComparison.Ordinal);
-        Assert.Contains("BEGIN:VTIMEZONE", feed.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("BEGIN:VTIMEZONE", feed.Text, StringComparison.Ordinal); // spec 1.1.0 (#15)
+        Assert.DoesNotContain("TZID", feed.Text, StringComparison.Ordinal);
+        Assert.Matches(@"\r\nDTSTART:\d{8}T\d{6}Z\r\n", feed.Text);
         var id = created.Json["id"]!.GetValue<string>();
         Assert.Equal(204, (await api.Send("DELETE", $"{Seed.Org}/calendar-tokens/{id}", member)).Status);
         Assert.Equal(204, (await api.Send("DELETE", $"{Seed.Org}/calendar-tokens/{id}", member)).Status); // issue #16

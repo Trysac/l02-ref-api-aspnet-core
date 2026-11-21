@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from tools import env as tool_env  # noqa: E402
 
-SPEC = Path(os.environ.get("AFORO_SPEC_DIR", ROOT / ".aforo-spec"))  # make spec (tag v1.0.0)
+SPEC = Path(os.environ.get("AFORO_SPEC_DIR", ROOT / ".aforo-spec"))  # make spec (tag v1.1.0)
 TARGET_PORT, NON_TEST_PORT = 20280, 20281
 EXE = ".exe" if os.name == "nt" else ""
 

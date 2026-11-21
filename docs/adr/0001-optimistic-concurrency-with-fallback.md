@@ -34,7 +34,12 @@ Option 3.
 
 - `Event.ConcurrencyStamp` is an EF Core concurrency token (a `rowversion` column on SQL Server);
   `SaveChangesAsync` bumps it on every modified event. The public `version` (ETag) is a separate
-  column, because a no-op PATCH must bump the ETag (oracle issue #7) and seat counters must not.
+  column, because the ETag follows the representation: seat counters must not bump it, and since
+  contract 1.1.0 (issue #7) a PATCH that changes no field keeps `version` and the ETag, writes no
+  audit entry and emits no webhook. Until 1.0.x this ADR followed the oracle and bumped the ETag on
+  a no-op PATCH; spec 1.1.0 reversed that under Miguel's integrity criterion (no spurious
+  `event.updated`, no false `412` for concurrent clients, no audit of a mutation that never
+  happened). The use cases compare the representation before and after the merge and return early.
 - A booking reads its snapshot **outside** the write gate, decides with the pure rules
   (`Rules.Decide`), then attaches the snapshot inside the write transaction. EF checks the token in
   the `UPDATE … WHERE ConcurrencyStamp = @old`; a stale snapshot throws, the attempt counts in

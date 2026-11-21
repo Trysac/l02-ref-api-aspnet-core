@@ -1,6 +1,6 @@
 # Aforo API · C# / ASP.NET Core (l02-ref-api-aspnet-core)
 
-The Aforo booking API (contract r1-aforo-spec v1.0.0, pinned in `.aforo-spec`) in C# on .NET 10.
+The Aforo booking API (contract r1-aforo-spec v1.1.0, pinned in `.aforo-spec`) in C# on .NET 10.
 Optimistic concurrency with bounded retries and the sheet's conditional fallback (ADR 0001). This
 file is context for coding agents, not a security boundary.
 

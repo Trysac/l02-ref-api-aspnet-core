@@ -72,20 +72,19 @@ public sealed class DomainAndContractTests
     }
 
     [Fact]
-    public void Calendar_escapes_folds_and_renders_zones()
+    public void Calendar_escapes_folds_and_renders_utc()
     {
         Assert.Equal("a\\, b\\; c\\\\ d\\n", Calendar.EscapeText("a, b; c\\ d\n"));
         var folded = Calendar.Fold(new string('x', 200)).ToList();
         Assert.True(folded.Count > 2);
-        Assert.Equal("-0500", Calendar.FormatOffset(TimeSpan.FromHours(-5)));
-        Assert.Equal("+0530", Calendar.FormatOffset(new TimeSpan(5, 30, 0)));
         var ics = Calendar.Render("Org", [
-            new FeedEvent("e1", "Toronto talk", "desc", Now.AddDays(1), Now.AddDays(1).AddHours(2), "America/Toronto", "Hall", Now),
-            new FeedEvent("e2", "Madrid taller", null, Now.AddDays(2), Now.AddDays(2).AddHours(2), "Europe/Madrid", "Sala", Now),
-            new FeedEvent("e3", "Lima", null, Now.AddDays(3), Now.AddDays(3).AddHours(2), "America/Lima", "Sala", Now),
+            new FeedEvent("e1", "Toronto talk", "desc", Now.AddDays(1), Now.AddDays(1).AddHours(2), "Hall", Now),
+            new FeedEvent("e2", "Madrid taller", null, Now.AddDays(2), Now.AddDays(2).AddHours(2), "Sala", Now),
+            new FeedEvent("e3", "Lima", null, Now.AddDays(3), Now.AddDays(3).AddHours(2), "Sala", Now),
         ], Now);
-        Assert.Contains("TZID:America/Toronto", ics, StringComparison.Ordinal);
-        Assert.Contains("TZID:Europe/Madrid", ics, StringComparison.Ordinal);
+        Assert.DoesNotContain("TZID", ics, StringComparison.Ordinal); // spec 1.1.0 (#15): UTC only
+        Assert.DoesNotContain("BEGIN:VTIMEZONE", ics, StringComparison.Ordinal);
+        Assert.Contains("\r\nDTSTART:20270302T120000Z\r\n", ics, StringComparison.Ordinal);
         Assert.Contains("\r\n", ics, StringComparison.Ordinal);
     }
 
@@ -122,7 +121,7 @@ public sealed class DomainAndContractTests
     [Fact]
     public void Embedded_contract_matches_the_pinned_spec()
     {
-        Assert.Equal("1.0.0", Contract.OpenApi["info"]!["version"]!.GetValue<string>());
+        Assert.Equal("1.1.0", Contract.OpenApi["info"]!["version"]!.GetValue<string>());
         Assert.NotEmpty(Contract.Problems);
         Assert.NotEmpty(Contract.LoadSeed().Events);
         var spec = Path.Combine(Root(), ".aforo-spec", "contract", "openapi.yaml");

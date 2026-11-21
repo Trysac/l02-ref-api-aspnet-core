@@ -112,6 +112,10 @@ public static class TenancyEndpoints
         {
             throw new ProblemException("last-owner");
         }
+        if (m.Role == role)
+        {
+            return MemberReply(200, m, u); // spec 1.1.0 (#7, RN-09): a no-op keeps version and ETag, no audit
+        }
         var before = Views.Member(m, u);
         m.Role = role;
         m.Version++;
@@ -229,6 +233,10 @@ public static class TenancyEndpoints
         if (data.ContainsKey("timezone"))
         {
             v.TimeZone = data["timezone"]!.GetValue<string>();
+        }
+        if (JsonNode.DeepEquals(before, Views.Venue(v)))
+        {
+            return VenueReply(200, v); // spec 1.1.0 (#7, RN-09): a no-op keeps version and ETag, no audit
         }
         v.Version++;
         v.UpdatedAt = app.Now;

@@ -9,7 +9,7 @@
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 Una API de reservas para eventos con aforo limitado (charlas, talleres, salas) que nunca vende un
-asiento que no tiene. Implementa el [contrato Aforo 1.0.0](https://github.com/Trysac/r1-aforo-spec)
+asiento que no tiene. Implementa el [contrato Aforo 1.1.0](https://github.com/Trysac/r1-aforo-spec)
 (OpenAPI 3.1, 41 operaciones) sobre .NET 10 y la califica la suite de conformidad de caja negra de
 la familia. Es el gemelo de R1 de la **concurrencia optimista**: cada reserva lee, decide y guarda
 contra un token de concurrencia, reintenta hasta cinco veces cuando pierde y recurre a un `UPDATE`
@@ -62,7 +62,7 @@ SDK de .NET 10.0.404 (por usuario, `global.json`), Python 3 y `uv` para la suite
 necesita Docker.
 
 ```bash
-make setup           # fija r1-aforo-spec v1.0.0 en .aforo-spec, instala la suite y las herramientas locales
+make setup           # fija r1-aforo-spec v1.1.0 en .aforo-spec, instala la suite y las herramientas locales
 make up              # API en modo test en 127.0.0.1:20280 (SQLite)
 make e2e             # perfil completo de conformidad contra dos instancias nuevas
 ```

@@ -137,6 +137,10 @@ public static class EventEndpoints
         {
             e.CancellationWindowMinutes = (int)data["cancellationWindowMinutes"]!.GetValue<double>();
         }
+        if (JsonNode.DeepEquals(before, Views.Event(e, app.Now)))
+        {
+            return EventReply(app, 200, e); // spec 1.1.0 (#7, RN-09): a no-op keeps version and ETag, no audit, no webhook
+        }
         e.Version++;
         e.UpdatedAt = app.Now;
         var after = Views.Event(e, app.Now);

@@ -9,7 +9,7 @@
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 A booking API for events with limited seats (talks, workshops, rooms) that never sells a seat it
-does not have. It implements the shared [Aforo contract 1.0.0](https://github.com/Trysac/r1-aforo-spec)
+does not have. It implements the shared [Aforo contract 1.1.0](https://github.com/Trysac/r1-aforo-spec)
 (OpenAPI 3.1, 41 operations) on .NET 10 and is graded by the family's black-box conformance suite.
 This is the R1 twin of **optimistic concurrency**: every booking reads, decides and saves against
 a concurrency token, retries up to five times when it loses, and falls back to a conditional
@@ -61,7 +61,7 @@ Details and the reasons in [ADR 0003](docs/adr/0003-aot-what-worked-and-what-did
 local-lite.
 
 ```bash
-make setup           # pin r1-aforo-spec v1.0.0 in .aforo-spec, install the suite, restore local tools
+make setup           # pin r1-aforo-spec v1.1.0 in .aforo-spec, install the suite, restore local tools
 make up              # API in test mode on 127.0.0.1:20280 (SQLite)
 make e2e             # full conformance profile against two fresh instances
 ```

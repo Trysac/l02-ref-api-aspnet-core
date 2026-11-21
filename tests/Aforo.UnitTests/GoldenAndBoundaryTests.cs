@@ -16,53 +16,11 @@ public sealed class GoldenAndBoundaryTests
         PRODID:-//Aforo//L02 ASP.NET Core 1.0//EN
         CALSCALE:GREGORIAN
         X-WR-CALNAME:Org\, Inc
-        BEGIN:VTIMEZONE
-        TZID:America/Lima
-        BEGIN:STANDARD
-        TZOFFSETFROM:-0500
-        TZOFFSETTO:-0500
-        DTSTART:19700101T000000
-        END:STANDARD
-        END:VTIMEZONE
-        BEGIN:VTIMEZONE
-        TZID:America/Toronto
-        BEGIN:DAYLIGHT
-        TZOFFSETFROM:-0500
-        TZOFFSETTO:-0400
-        TZNAME:EDT
-        DTSTART:19700308T020000
-        RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU
-        END:DAYLIGHT
-        BEGIN:STANDARD
-        TZOFFSETFROM:-0400
-        TZOFFSETTO:-0500
-        TZNAME:EST
-        DTSTART:19701101T020000
-        RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
-        END:STANDARD
-        END:VTIMEZONE
-        BEGIN:VTIMEZONE
-        TZID:Europe/Madrid
-        BEGIN:DAYLIGHT
-        TZOFFSETFROM:+0100
-        TZOFFSETTO:+0200
-        TZNAME:CEST
-        DTSTART:19700329T020000
-        RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
-        END:DAYLIGHT
-        BEGIN:STANDARD
-        TZOFFSETFROM:+0200
-        TZOFFSETTO:+0100
-        TZNAME:CET
-        DTSTART:19701025T030000
-        RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
-        END:STANDARD
-        END:VTIMEZONE
         BEGIN:VEVENT
         UID:e1@aforo
         DTSTAMP:20270301T120000Z
-        DTSTART;TZID=America/Toronto:20270302T070000
-        DTEND;TZID=America/Toronto:20270302T090000
+        DTSTART:20270302T120000Z
+        DTEND:20270302T140000Z
         SUMMARY:Toronto\; talk
         LOCATION:Hall
         LAST-MODIFIED:20270301T120000Z
@@ -71,8 +29,8 @@ public sealed class GoldenAndBoundaryTests
         BEGIN:VEVENT
         UID:e2@aforo
         DTSTAMP:20270301T120000Z
-        DTSTART;TZID=Europe/Madrid:20270303T130000
-        DTEND;TZID=Europe/Madrid:20270303T150000
+        DTSTART:20270303T120000Z
+        DTEND:20270303T140000Z
         SUMMARY:Madrid
         LOCATION:Sala
         LAST-MODIFIED:20270301T120000Z
@@ -80,8 +38,8 @@ public sealed class GoldenAndBoundaryTests
         BEGIN:VEVENT
         UID:e3@aforo
         DTSTAMP:20270301T120000Z
-        DTSTART;TZID=America/Lima:20270304T070000
-        DTEND;TZID=America/Lima:20270304T090000
+        DTSTART:20270304T120000Z
+        DTEND:20270304T140000Z
         SUMMARY:Lima
         LOCATION:Sede
         LAST-MODIFIED:20270301T120000Z
@@ -94,9 +52,9 @@ public sealed class GoldenAndBoundaryTests
     public void Calendar_feed_matches_the_golden_rendering()
     {
         var ics = Calendar.Render("Org, Inc", [
-            new FeedEvent("e1", "Toronto; talk", "line1\nline2", Now.AddDays(1), Now.AddDays(1).AddHours(2), "America/Toronto", "Hall", Now),
-            new FeedEvent("e2", "Madrid", null, Now.AddDays(2), Now.AddDays(2).AddHours(2), "Europe/Madrid", "Sala", Now),
-            new FeedEvent("e3", "Lima", null, Now.AddDays(3), Now.AddDays(3).AddHours(2), "America/Lima", "Sede", Now),
+            new FeedEvent("e1", "Toronto; talk", "line1\nline2", Now.AddDays(1), Now.AddDays(1).AddHours(2), "Hall", Now),
+            new FeedEvent("e2", "Madrid", null, Now.AddDays(2), Now.AddDays(2).AddHours(2), "Sala", Now),
+            new FeedEvent("e3", "Lima", null, Now.AddDays(3), Now.AddDays(3).AddHours(2), "Sede", Now),
         ], Now);
         Assert.Equal(Golden.ReplaceLineEndings("\r\n"), ics);
     }
@@ -113,7 +71,6 @@ public sealed class GoldenAndBoundaryTests
         Assert.All(multi.Skip(1), l => Assert.StartsWith(" ", l, StringComparison.Ordinal));
         Assert.Equal(text, string.Concat(multi.Select((l, i) => i == 0 ? l : l[1..])));
         Assert.Equal("a\\nb\\nc\\nd", Calendar.EscapeText("a\r\nb\nc\rd"));
-        Assert.Equal("+0000", Calendar.FormatOffset(TimeSpan.Zero));
         Assert.Throws<ArgumentNullException>(() => Calendar.Fold(null!).ToList());
         Assert.Throws<ArgumentNullException>(() => Calendar.Render("o", null!, Now));
     }

@@ -4,6 +4,7 @@ Last update: 2026-11-21 (v1.1.0 released on contract 2.0.0: uniform invitations,
 Phase: F6 — Released 1.1.0 (contract 2.0.0); publication and Docker phase wait on Miguel
 
 ## Waiting on Miguel
+- Public preparation: choose licence (MIT kept or Apache-2.0), choose history rewrite or publish without history, then decision 4 to make the repo public (since 2026-12-01; ref odd/tasks/public-prep.md P4-P6)
 - Review ADRs 0001-0005 tagged revisable-por-miguel (since 2026-11-21; ref odd/tasks/l02-aforo-api.md T12)
 - Decide when to make the repository public (since 2026-11-21; ref odd/tasks/l02-aforo-api.md T13)
 - Authorize Docker for SQL Server 2022, the image, Trivy, ZAP, AOT in Linux and the SQL Server bench (since 2026-11-21; ref odd/tasks/docker-phase.md D1-D7)

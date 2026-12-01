@@ -6,7 +6,7 @@ Delivery: direct merge to main after local `make ci` (protocol §2.1, no pull re
 Runner: `python scripts/run_ci.py ci`
 
 ## Specs
-Sources: `00a/01-planificacion/27b-portafolio-fichas/L02-ref-api-aspnet-core.md` (piece), `R1-comun.md` (family), contract `r1-aforo-spec` tag `v1.0.0` (`contract/openapi.yaml`, `docs/spec.md`), reference oracle `src/aforo_oracle`. Quoted verbatim where marked.
+Sources: `private requirements sheet L02-ref-api-aspnet-core.md` (piece), `R1-comun.md` (family), contract `r1-aforo-spec` tag `v1.0.0` (`contract/openapi.yaml`, `docs/spec.md`), reference oracle `src/aforo_oracle`. Quoted verbatim where marked.
 - S1 Repo per protocol §2 and wave 2 §2.3: `l02-ref-api-aspnet-core`, MIT, private until §9 (kept private by Miguel's instruction); ports `20200–20299`.
 - S2 Stack (verbatim): ".NET 10 LTS · ASP.NET Core Minimal APIs · EF Core 10 · SQL Server 2022 (contenedor Developer) · xUnit v3" (ADR 0005).
 - S3 Concurrency (verbatim): "cada evento tiene `rowversion`; la reserva lee, valida, incrementa `SeatsTaken` y guarda; si otro escribió antes, EF Core lanza `DbUpdateConcurrencyException` y se reintenta hasta 5 veces con jitter" (ADR 0001); risk and fallback in sheet §13.

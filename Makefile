@@ -11,8 +11,7 @@ TARGET ?= http://127.0.0.1:20280
 .PHONY: help setup spec spec-sync build up run seed test mutation ci e2e conformance eval load bench measure policies report
 
 help: ## List targets
-	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-10s %s
-", $$1, $$2}'
+	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-10s %s\n", $$1, $$2}'
 
 setup: spec ## Pin the spec, install the suite, restore local tools, enable the pre-push hook
 	dotnet tool restore

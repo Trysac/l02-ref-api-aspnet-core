@@ -67,7 +67,7 @@
     "warnings": 24,
     "sizeMB": 78.6,
     "sizeWithoutSymbolsMB": 78.5,
-    "runError": "C:\\Users\\jmgom\\dev\\portafolio\\l02-ref-api-aspnet-core\\artifacts\\readytorun-trimmed\\aforo.exe exited with 3762504530"
+    "runError": "l02-ref-api-aspnet-core\\artifacts\\readytorun-trimmed\\aforo.exe exited with 3762504530"
   },
   "aot": {
     "publishOk": true,
@@ -81,6 +81,6 @@
     "warnings": 51,
     "sizeMB": 267.0,
     "sizeWithoutSymbolsMB": 48.7,
-    "runError": "C:\\Users\\jmgom\\dev\\portafolio\\l02-ref-api-aspnet-core\\artifacts\\aot\\aforo.exe exited with 3221226505"
+    "runError": "l02-ref-api-aspnet-core\\artifacts\\aot\\aforo.exe exited with 3221226505"
   }
 }

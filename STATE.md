@@ -1,14 +1,21 @@
 # Aforo API C# ASP.NET Core — state
 
-Last update: 2026-11-21 (v1.1.0 released on contract 2.0.0: uniform invitations, RN-15; full conformance 379/379 on 1274da4; repo private)
-Phase: F6 — Released 1.1.0 (contract 2.0.0); publication and Docker phase wait on Miguel
+Last update: 2026-12-16 (closure v1.1.1; full conformance 379/379 on 1274da4; make ci green on the closure checkout; repo is PUBLIC)
+Phase: F6 — Released 1.1.1 (contract 2.0.0); closed in code, remaining items under Falta (Miguel)
 
-## Waiting on Miguel
-- Public preparation: choose licence (MIT kept or Apache-2.0), choose history rewrite or publish without history, then decision 4 to make the repo public (since 2026-12-01; ref odd/tasks/public-prep.md P4-P6)
-- Review ADRs 0001-0005 tagged revisable-por-miguel (since 2026-11-21; ref odd/tasks/l02-aforo-api.md T12)
-- Decide when to make the repository public (since 2026-11-21; ref odd/tasks/l02-aforo-api.md T13)
-- Authorize Docker for SQL Server 2022, the image, Trivy, ZAP, AOT in Linux and the SQL Server bench (since 2026-11-21; ref odd/tasks/docker-phase.md D1-D7)
-- Decide whether to open the spec issue on waitlist capacity after edits (since 2026-11-21; ref odd/tasks/l02-aforo-api.md L5)
+## Estado: CERRADO EN CÓDIGO (2026-12-16)
+
+Código completo y verificado en local (make ci verde: 339 pruebas registradas, mutación, conformidad rápida 273/273, auditoría NuGet limpia, gitleaks limpio). Lo que sigue solo lo puede hacer Miguel.
+
+## Falta (Miguel)
+
+- [ ] CI en Linux — ejecutar `make setup && make ci` en una máquina Linux — no hay WSL Ubuntu en el PC principal y no se usa Actions
+- [ ] Escaneo Trivy de la imagen y del repositorio — `docker build -t aforo-l02 . && docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image aforo-l02` — requiere Docker y su autorización
+- [ ] Fase Docker: SQL Server 2022, imagen, ZAP, AOT en Linux y bench con SQL Server — ver odd/tasks/docker-phase.md D1-D7 — autorización de ejecución de contenedores de larga duración
+- [ ] Revisión independiente pendiente — la lanza la sesión padre; este repo no incluye `docs/review/independent-review-*.md` — la revisión debe venir de un revisor distinto
+- [ ] Preparación de publicación: licencia (MIT o Apache-2.0), reescribir historial o publicar sin historial — ver odd/tasks/public-prep.md P4-P6 — la visibilidad y la licencia son decisión de Miguel (el repo ya es PUBLIC; no se cambió)
+- [ ] Revisar los ADR 0001-0005 marcados revisable-por-miguel — ver odd/tasks/l02-aforo-api.md T12 — criterio de autor
+- [ ] Decidir si abrir el issue de la spec sobre capacidad de lista de espera — ver odd/tasks/l02-aforo-api.md L5 — el issue sale con el nombre de Miguel
 
 ## Blocked
 none

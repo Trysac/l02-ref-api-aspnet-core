@@ -138,3 +138,15 @@ queda en [`devlog/`](devlog/) (tokens, tiempo, errores): ver
 
 ¿Necesitas un backend .NET que aguante la concurrencia, o una segunda opinión sobre uno? Mira el
 [hub del portafolio](https://github.com/Trysac).
+
+## Cómo verificar
+
+Requisitos: .NET SDK 10 (ver `global.json`), Python 3.12, uv, Node 24 y `make` (en Windows, Git Bash).
+
+```bash
+make setup        # clona r1-aforo-spec en la etiqueta fijada dentro de .aforo-spec, instala sus herramientas y restaura las dotnet tools
+dotnet restore Aforo.slnx
+make ci           # formato, compilación, deriva de migraciones, pruebas + umbral de cobertura, mutación, publicación, conformidad rápida, auditoría NuGet, secretos
+```
+
+Esperado: `make ci` termina con `conclusion: success`; el perfil rápido de conformidad da 273 aprobadas, 0 fallidas. Nota para Windows: la capa Hurl pasa unas 65 rutas a `hurl`; con una ruta de clon larga `hurl.cmd` supera el límite de 8191 caracteres de `cmd.exe`. Pon `hurl.exe` (de `.aforo-spec/node_modules/@orangeopensource/hurl/dist`) en el `PATH` y aparta los shims `.cmd`.

@@ -136,3 +136,15 @@ marked `revisable-por-miguel`.
 
 Need a .NET backend that holds up under concurrency, or a second opinion on one? See the
 [portfolio hub](https://github.com/Trysac).
+
+## How to verify
+
+Prerequisites: .NET SDK 10 (see `global.json`), Python 3.12, uv, Node 24 and `make` (on Windows, Git Bash).
+
+```bash
+make setup        # clone r1-aforo-spec at the pinned tag into .aforo-spec, install its tools, restore dotnet tools
+dotnet restore Aforo.slnx
+make ci           # format, build, migrations drift, unit + coverage gate, mutation, publish, fast conformance, NuGet audit, secrets
+```
+
+Expected: `make ci` ends with `conclusion: success`; the fast conformance profile reports 273 passed, 0 failed. Windows note: the Hurl layer passes about 65 file paths to `hurl`; on a long checkout path `hurl.cmd` hits the 8191-character `cmd.exe` limit. Put `hurl.exe` (from `.aforo-spec/node_modules/@orangeopensource/hurl/dist`) on `PATH` and move the `.cmd` shims aside.

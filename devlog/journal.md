@@ -48,3 +48,8 @@
 - Learned: the rate limiter's sweep assumed every window was 60 s, so a longer policy would have
   been reset early; windows now carry their length. Adding routes changes the generated policy
   report, so regenerate `docs/endpoint-policies.md` before the gate (E016).
+
+## 2026-12-16 (session closure, C7)
+- Closure pass on a fresh clone of `main` (03dd0e6). First `make ci` failed at `format`: restore failed with NU1903, `Microsoft.Bcl.Cryptography` 10.0.2 (transitive, GHSA-jhxf-6qff-p2jg) because the repo treats NuGet audit warnings as errors and the advisory is newer than the last release. Fixed with transitive pinning to 10.0.16. Second run failed in the Hurl layer (`cmd.exe` 8191-character limit on `hurl.cmd` with a long checkout path); third run used `hurl.exe` directly: `make ci` green, fast conformance 273/273, gitleaks clean.
+- semgrep: renovate `minimumReleaseAge` added; 10 dev-script findings accepted (docs/security-notes.md). osv-scanner cannot read central package management without a lockfile; used `dotnet list package --vulnerable --include-transitive` (clean).
+- `portfolio.yaml` fixed to pass the hub validator. STATE.md corrected: the repo is public (0 commits with the UTP address).

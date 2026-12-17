@@ -50,6 +50,10 @@ loopback receiver through Docker Desktop, checked; no firewall rule needed).
 - Full profile, first attempt: security 148/148 and webhooks 6/6 against SQL Server, then the
   laptop rebooted uncleanly during the 300-client race layer (E020). The full profile stays pending
   until a WSL memory limit is set (Miguel); it is not counted as a failure.
+- Full profile after the WSL limit (24 GB, journal): **379/379** against compose on SQL Server
+  (acceptance 63, security 148, webhooks 6, race 5 including the 300-client layer, contract 51,
+  newman 106), 8 min 8 s, no reboot; evidence/2026-12-17/conformance-L02.json. Peaks: SQL Server
+  1,677 MiB, API 383 MiB, system 70.4 % (three other repos' agents were running at the same time).
 - Fast profile (`python scripts/conformance.py --fast` with the two variables above):
   - run 1: 270/273, RACE-01/02/05 failed: a retried SNAPSHOT transaction reused the event object
     the failed attempt had already changed, so the waitlist reached 11 of 10 (E021);
@@ -97,15 +101,25 @@ Next step (a scope decision, not a fix): `dotnet ef dbcontext optimize --nativea
 reflection-based `JsonNode` serialization the warnings point at. Peak of the AOT build container:
 4,079 MiB.
 
-## D6 — bench on SQL Server (partial)
+## D6 — bench on SQL Server
 
 - JIT vs ReadyToRun in the image (`python scripts/measure_image_startup.py`, five starts each in
   test mode on SQL Server, which re-creates the database, migrates and loads the seed;
   `docs/measurements/image-startup.json`): ready median **2,934 ms ReadyToRun vs 3,906 ms JIT**
   (−25 %); memory after 50 requests 101.1 vs 112.9 MiB; image 456.4 vs 427.7 MB.
-- Not run: the 300-client stampede, the spread run and the max-RPS search (p99 < 250 ms). They
-  wait for the WSL memory limit (E020). `scripts/measure_race.py --target URL --store ...` runs
-  them against the stack.
+- The sheet's stampede against the compose stack (`python scripts/measure_race.py --target
+  http://127.0.0.1:20280 --store "SQL Server 2022 CU27 (compose)" --clients 300 --capacity 50`):
+
+| Run | Rounds | p50 (median) | p99 (median) | 5xx | Invariants | Retries / fallbacks per round |
+|---|---|---|---|---|---|---|
+| 300 clients, one event (`race-sqlserver.json`) | 5 | 5,279 ms | 5,697 ms | 0 | hold every round | 1,447 / 277 |
+| 300 clients over 10 events (`race-sqlserver-spread.json`) | 3 | 2,944 ms | 3,373 ms | 0 | hold every round | 1,138 / 200 |
+| SQLite local-lite, one event (`race.json`, earlier run) | 5 | 2,759 ms | 3,002 ms | 0 | hold | 1,474 / 293 |
+
+  On one hot row SQL Server is slower than the SQLite write gate: every SNAPSHOT conflict (3960)
+  costs a rollback and a retry with backoff (E021, E022), and the 300 clients run from the same
+  laptop. Correctness holds; latency on a single hot event is the known cost of the optimistic path.
+- Not run: the max-RPS search (p99 < 250 ms) on the normal mix.
 
 ## D7 — Jaeger
 

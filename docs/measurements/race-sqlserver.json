@@ -1,0 +1,77 @@
+{
+  "clients": 300,
+  "capacity": 50,
+  "events": 1,
+  "rounds": [
+    {
+      "confirmed": 50,
+      "waitlisted": 25,
+      "full": 225,
+      "serverErrors": 0,
+      "invariantsHold": true,
+      "p50ms": 5279.0,
+      "p95ms": 5690.5,
+      "p99ms": 5708.1,
+      "maxms": 5719.2,
+      "optimisticRetries": 1296.0,
+      "fallbacks": 199.0
+    },
+    {
+      "confirmed": 50,
+      "waitlisted": 25,
+      "full": 225,
+      "serverErrors": 0,
+      "invariantsHold": true,
+      "p50ms": 5405.6,
+      "p95ms": 5703.5,
+      "p99ms": 5751.3,
+      "maxms": 5754.5,
+      "optimisticRetries": 1431.0,
+      "fallbacks": 264.0
+    },
+    {
+      "confirmed": 50,
+      "waitlisted": 25,
+      "full": 225,
+      "serverErrors": 0,
+      "invariantsHold": true,
+      "p50ms": 4420.2,
+      "p95ms": 4758.5,
+      "p99ms": 4782.2,
+      "maxms": 4797.7,
+      "optimisticRetries": 1447.0,
+      "fallbacks": 277.0
+    },
+    {
+      "confirmed": 50,
+      "waitlisted": 25,
+      "full": 225,
+      "serverErrors": 0,
+      "invariantsHold": true,
+      "p50ms": 5328.2,
+      "p95ms": 5657.5,
+      "p99ms": 5697.2,
+      "maxms": 5706.1,
+      "optimisticRetries": 1447.0,
+      "fallbacks": 281.0
+    },
+    {
+      "confirmed": 50,
+      "waitlisted": 25,
+      "full": 225,
+      "serverErrors": 0,
+      "invariantsHold": true,
+      "p50ms": 4348.0,
+      "p95ms": 4649.9,
+      "p99ms": 4684.9,
+      "maxms": 4707.7,
+      "optimisticRetries": 1450.0,
+      "fallbacks": 277.0
+    }
+  ],
+  "allInvariantsHold": true,
+  "p99msMedian": 5697.2,
+  "retriesPerRoundMedian": 1447.0,
+  "fallbacksPerRoundMedian": 277.0,
+  "store": "SQL Server 2022 CU27 (compose)"
+}

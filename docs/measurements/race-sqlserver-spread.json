@@ -1,0 +1,51 @@
+{
+  "clients": 300,
+  "capacity": 50,
+  "events": 10,
+  "rounds": [
+    {
+      "confirmed": 300,
+      "waitlisted": 0,
+      "full": 0,
+      "serverErrors": 0,
+      "invariantsHold": true,
+      "p50ms": 2943.8,
+      "p95ms": 3333.6,
+      "p99ms": 3373.4,
+      "maxms": 3384.0,
+      "optimisticRetries": 1136.0,
+      "fallbacks": 200.0
+    },
+    {
+      "confirmed": 300,
+      "waitlisted": 0,
+      "full": 0,
+      "serverErrors": 0,
+      "invariantsHold": true,
+      "p50ms": 2730.8,
+      "p95ms": 3030.4,
+      "p99ms": 3085.0,
+      "maxms": 3091.3,
+      "optimisticRetries": 1138.0,
+      "fallbacks": 196.0
+    },
+    {
+      "confirmed": 300,
+      "waitlisted": 0,
+      "full": 0,
+      "serverErrors": 0,
+      "invariantsHold": true,
+      "p50ms": 3126.9,
+      "p95ms": 3603.6,
+      "p99ms": 3684.8,
+      "maxms": 3721.0,
+      "optimisticRetries": 1143.0,
+      "fallbacks": 200.0
+    }
+  ],
+  "allInvariantsHold": true,
+  "p99msMedian": 3373.4,
+  "retriesPerRoundMedian": 1138.0,
+  "fallbacksPerRoundMedian": 200.0,
+  "store": "SQL Server 2022 CU27 (compose)"
+}

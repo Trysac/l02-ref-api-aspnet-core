@@ -41,6 +41,7 @@ public sealed class RaceTests(AforoFactory factory)
         var waitlisted = outcomes.Count(o => o.BookingStatus == "waitlisted");
         var full = outcomes.Count(o => o.Status == 409);
         Assert.Equal(Capacity, confirmed);
+        Assert.Equal((Capacity + 1) / 2, waitlisted); // RN-03: the waitlist fills to its cap, never past it
         Assert.Equal(300, confirmed + waitlisted + full);
         var availability = (await api.Get($"{Seed.Org}/events/{id}/availability", owner)).Json;
         Assert.Equal(Capacity, availability["seatsTaken"]!.GetValue<int>());

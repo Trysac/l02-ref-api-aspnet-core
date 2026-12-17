@@ -9,14 +9,17 @@ namespace Aforo.Infrastructure;
 /// Persistence. Local-lite (ADR 0002) is SQLite in WAL mode: reads open their own context and
 /// every write runs in one transaction behind a single gate, because SQLite has one writer.
 /// SQL Server 2022 (docker-phase D1, ADR 0004) has no gate: each write is a SNAPSHOT transaction
-/// on a database with READ_COMMITTED_SNAPSHOT on, retried whole on an update conflict, a deadlock
+/// on a database with READ_COMMITTED_SNAPSHOT on, retried whole (with backoff) on an update conflict, a deadlock
 /// or a unique-key race, so a retry sees the winner's commit and answers as the serialized run would.
 /// Optimistic bookings read outside the write and are checked by the concurrency token (ADR 0001).
 /// </summary>
 public sealed class Store : IAsyncDisposable
 {
-    /// <summary>Attempts of one SQL Server write before the error reaches the caller.</summary>
-    public const int MaxSqlServerAttempts = 6;
+    /// <summary>
+    /// Attempts of one SQL Server write before the error reaches the caller: enough for the
+    /// contract's widest fan-in on one row (10 simultaneous cancellations, RACE-05), E021.
+    /// </summary>
+    public const int MaxSqlServerAttempts = 12;
 
     // 3960 snapshot update conflict, 1205 deadlock victim, 2601/2627 unique index or key.
     private static readonly int[] RetryableSqlErrors = [3960, 1205, 2601, 2627];
@@ -113,13 +116,19 @@ public sealed class Store : IAsyncDisposable
     /// <summary>
     /// Runs fn inside one write transaction; any exception rolls back. On SQL Server fn may run
     /// again from the start (fresh context and snapshot), so it must keep its effects in the database.
+    /// SQL Server isolation: SNAPSHOT by default; READ COMMITTED for a conditional UPDATE on a hot
+    /// row (the booking fallback), which then waits on the row lock instead of failing with 3960.
+    /// SQLite ignores the level: the gate serializes every write.
     /// </summary>
-    public async Task<T> WriteAsync<T>(Func<AforoDb, Task<T>> fn, CancellationToken ct = default)
+    public Task<T> WriteAsync<T>(Func<AforoDb, Task<T>> fn, CancellationToken ct = default) => WriteAsync(fn, null, ct);
+
+    /// <inheritdoc cref="WriteAsync{T}(Func{AforoDb, Task{T}}, CancellationToken)"/>
+    public async Task<T> WriteAsync<T>(Func<AforoDb, Task<T>> fn, IsolationLevel? isolation, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(fn);
         if (IsSqlServer)
         {
-            return await WriteSqlServerAsync(fn, ct).ConfigureAwait(false);
+            return await WriteSqlServerAsync(fn, isolation ?? IsolationLevel.Snapshot, ct).ConfigureAwait(false);
         }
         await gate.WaitAsync(ct).ConfigureAwait(false);
         try
@@ -132,17 +141,18 @@ public sealed class Store : IAsyncDisposable
         }
     }
 
-    private async Task<T> WriteSqlServerAsync<T>(Func<AforoDb, Task<T>> fn, CancellationToken ct)
+    private async Task<T> WriteSqlServerAsync<T>(Func<AforoDb, Task<T>> fn, IsolationLevel isolation, CancellationToken ct)
     {
         for (var attempt = 1; ; attempt++)
         {
             try
             {
-                return await RunAsync(fn, IsolationLevel.Snapshot, ct).ConfigureAwait(false);
+                return await RunAsync(fn, isolation, ct).ConfigureAwait(false);
             }
             catch (Exception e) when (attempt < MaxSqlServerAttempts && IsRetryable(e))
             {
-                await Task.Delay(Random.Shared.Next(1, 8 * attempt), ct).ConfigureAwait(false); // jitter
+                // Exponential backoff with full jitter, capped at 200 ms.
+                await Task.Delay(Random.Shared.Next(1, Math.Min(200, 5 << Math.Min(attempt, 6))), ct).ConfigureAwait(false);
             }
         }
     }

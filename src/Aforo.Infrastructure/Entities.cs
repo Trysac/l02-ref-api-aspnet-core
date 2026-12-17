@@ -53,6 +53,9 @@ public sealed class Venue
 
 public sealed class Event
 {
+    /// <summary>A detached copy: a retried SQL Server transaction must not see the failed attempt's changes (D2).</summary>
+    public Event Copy() => (Event)MemberwiseClone();
+
     public long Seq { get; set; }
     public required string Id { get; set; }
     public required string OrgId { get; set; }

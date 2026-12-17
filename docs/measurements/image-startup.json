@@ -1,0 +1,62 @@
+{
+  "store": "SQL Server 2022 CU27 (compose)",
+  "runs": 5,
+  "variants": {
+    "jit": {
+      "image": "aforo-l02:jit",
+      "imageBytes": 427691207,
+      "runs": [
+        {
+          "readyMs": 3906.1,
+          "memoryMiB": 111.5
+        },
+        {
+          "readyMs": 3813.6,
+          "memoryMiB": 113.7
+        },
+        {
+          "readyMs": 3914.5,
+          "memoryMiB": 105.1
+        },
+        {
+          "readyMs": 3778.5,
+          "memoryMiB": 115.7
+        },
+        {
+          "readyMs": 3917.2,
+          "memoryMiB": 112.9
+        }
+      ],
+      "readyMsMedian": 3906.1,
+      "memoryMiBMedian": 112.9
+    },
+    "ready-to-run": {
+      "image": "aforo-l02:docker-phase",
+      "imageBytes": 456367327,
+      "runs": [
+        {
+          "readyMs": 2978.9,
+          "memoryMiB": 101.1
+        },
+        {
+          "readyMs": 2933.8,
+          "memoryMiB": 95.1
+        },
+        {
+          "readyMs": 2938.1,
+          "memoryMiB": 101.3
+        },
+        {
+          "readyMs": 2923.0,
+          "memoryMiB": 102.0
+        },
+        {
+          "readyMs": 2889.9,
+          "memoryMiB": 100.4
+        }
+      ],
+      "readyMsMedian": 2933.8,
+      "memoryMiBMedian": 101.1
+    }
+  }
+}

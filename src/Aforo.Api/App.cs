@@ -245,7 +245,7 @@ public sealed class AforoApp
     }
 
     /// <summary>Runs a mutation in the write transaction and wakes the dispatcher after a commit with deliveries.</summary>
-    public async Task<Reply> Tx(Req r, Func<AforoDb, TxState, Task<Reply>> fn)
+    public async Task<Reply> Tx(Req r, Func<AforoDb, TxState, Task<Reply>> fn, System.Data.IsolationLevel? isolation = null)
     {
         ArgumentNullException.ThrowIfNull(r);
         var st = new TxState();
@@ -253,7 +253,7 @@ public sealed class AforoApp
         {
             st.Reset(); // SQL Server may run the transaction again from the start
             return fn(db, st);
-        }, r.Ct).ConfigureAwait(false);
+        }, isolation, r.Ct).ConfigureAwait(false);
         if (st.Emitted)
         {
             Wake();

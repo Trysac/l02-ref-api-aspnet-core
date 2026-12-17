@@ -25,13 +25,16 @@ The plain `noble-chiseled` runtime (`sha256:b0d2fb52…c2fb`) was tried first an
   checks drift for both contexts and `make build` writes `bin/efbundle-sqlserver`.
 - `Store.Open(url)`: a `Server=...` connection string selects SQL Server. No write gate there:
   every write is a SNAPSHOT transaction on a database with `READ_COMMITTED_SNAPSHOT ON`, retried
-  whole (up to 6 attempts, jittered) on 3960 update conflict, 1205 deadlock and 2601/2627 unique
-  races, so a retry sees the winner and answers as the serialized run would.
+  whole (up to 12 attempts, exponential backoff with jitter, cap 200 ms) on 3960 update
+  conflict, 1205 deadlock and 2601/2627 unique races, so a retry sees the winner and answers as
+  the serialized run would. The booking fallback (the sheet's conditional UPDATE) runs in READ
+  COMMITTED instead: the UPDATE waits on the row lock rather than failing with 3960 (E021).
 - Outbox: the head-of-queue lease (conditional update of `LeaseUntilUnixMs`) is unchanged; one
   dispatcher per process chooses the heads in memory, so no `UPDLOCK, READPAST` hint was needed.
 - `make test-sqlserver`: the whole integration suite on SQL Server through Testcontainers.MsSql.
-  **16/16 passed in 37 s**, including the 300-concurrent-booking race (no 5xx, exact split).
-  Peak: SQL Server container 869 MiB; system RAM 51.3 %.
+  **16/16 passed** (37 s first run, 30 s after the fixes), including the 300-concurrent-booking
+  race (no 5xx, exact split; the waitlist cap is now asserted too). Peak: SQL Server container
+  869 MiB; system RAM 51.3 %.
 
 ## D2 — compose stack
 
@@ -46,7 +49,18 @@ loopback receiver through Docker Desktop, checked; no firewall rule needed).
 - Stack up and healthy in 16 s (`up -d --wait`).
 - Full profile, first attempt: security 148/148 and webhooks 6/6 against SQL Server, then the
   laptop rebooted uncleanly during the 300-client race layer (E020). The full profile stays pending
-  until a WSL memory limit is set (Miguel); see the tasks table for the fast-profile result.
+  until a WSL memory limit is set (Miguel); it is not counted as a failure.
+- Fast profile (`python scripts/conformance.py --fast` with the two variables above):
+  - run 1: 270/273, RACE-01/02/05 failed: a retried SNAPSHOT transaction reused the event object
+    the failed attempt had already changed, so the waitlist reached 11 of 10 (E021);
+  - run 2: 272/273, RACE-01 failed with 21 HTTP 500: 60 fallbacks on one row exhausted the
+    retries with 3960 (E021, fallback moved to READ COMMITTED);
+  - run 3: 272/273, RACE-05 failed with one 500: 10 simultaneous cancellations on one event
+    exhausted 6 attempts (E022, budget 12 with backoff);
+  - run 4: **273/273** (acceptance 63, security 148, webhooks 6, race 5, contract 51), no
+    unhandled error in the API log; the race layer then passed 3 more times in a row.
+- Memory with SQL Server included (`docker stats`, peak during the fast profile): SQL Server
+  1,198 MiB, API 228 MiB; system RAM peak 59 % in that run.
 
 ## D3 — image
 
@@ -57,6 +71,51 @@ loopback receiver through Docker Desktop, checked; no firewall rule needed).
   `deps.json`). Trivy `fs` on the repository (vuln, secret, misconfig): **0** High/Critical, Dockerfile
   misconfiguration 0. The single-file migrations bundle is not unpacked by Trivy (not scanned).
 
-## Not run yet
+## D4 — OWASP ZAP API scan
 
-D4 (ZAP), D5 (Native AOT), D6 (bench on SQL Server), D7 (Jaeger traces): see the tasks table.
+`zap-api-scan.py` on the production-like stack (`docker compose up -d --wait`, no test mode) from
+the compose network, OpenAPI from `/openapi.json`, `-O http://api:8080`, authenticated as a user
+registered through the API that owns one organization (Bearer header via the replacer).
+61 imported URLs, 156 URLs visited, 40 s.
+
+- **0 High, 0 Medium.** FAIL 0, WARN 1, PASS 119.
+- Low: `Cross-Origin-Resource-Policy Header Missing or Invalid` (90004) on 5 responses.
+- Informational: client-error responses (expected 4xx), one authentication request, a token-like
+  value in a URL (the calendar feed token, by design of the contract), non-storable content.
+- Limit: the access token is short-lived; requests after its expiry were scanned unauthenticated.
+
+## D5 — Native AOT in the Linux image: blocked
+
+In the pinned SDK image with clang and zlib (Ubuntu packages, throwaway container):
+- With the repo's warnings-as-errors the publish stops on `JsonArray.Add<T>` (IL2026/IL3050).
+- With warnings allowed (as in ADR 0003): publish succeeds, 154 trim/AOT warnings (IL2026 ×82,
+  IL3050 ×56, IL2104 ×6, IL3053 ×5, IL3002 ×4, IL3000 ×1) at 133 sites; binary 53.3 MB.
+- Start: `Model building is not supported when publishing with NativeAOT. Use a compiled model.`
+
+Next step (a scope decision, not a fix): `dotnet ef dbcontext optimize --nativeaot
+--precompile-queries` for `SqlServerAforoDb` (experimental in EF Core 10) and replacing the
+reflection-based `JsonNode` serialization the warnings point at. Peak of the AOT build container:
+4,079 MiB.
+
+## D6 — bench on SQL Server (partial)
+
+- JIT vs ReadyToRun in the image (`python scripts/measure_image_startup.py`, five starts each in
+  test mode on SQL Server, which re-creates the database, migrates and loads the seed;
+  `docs/measurements/image-startup.json`): ready median **2,934 ms ReadyToRun vs 3,906 ms JIT**
+  (−25 %); memory after 50 requests 101.1 vs 112.9 MiB; image 456.4 vs 427.7 MB.
+- Not run: the 300-client stampede, the spread run and the max-RPS search (p99 < 250 ms). They
+  wait for the WSL memory limit (E020). `scripts/measure_race.py --target URL --store ...` runs
+  them against the stack.
+
+## D7 — Jaeger
+
+`AFORO_OTLP_ENDPOINT=http://jaeger:4317 docker compose --profile full up -d --wait`: after 40
+requests Jaeger listed the service `aforo-l02` with 42 traces (`GET /readyz`, `GET /api/v1/orgs`).
+The spans are ASP.NET Core server spans; SQL Server calls are not instrumented (no SqlClient
+instrumentation package), so the database does not appear in the traces.
+
+## Teardown
+
+`docker compose --profile full -f compose.yaml -f compose.test.yaml down -v`, the Trivy cache
+volume, ZAP's anonymous volume and the locally built images removed; `docker ps -a` and
+`docker volume ls` empty afterwards. Base images stay.

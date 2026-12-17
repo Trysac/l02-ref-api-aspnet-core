@@ -175,16 +175,19 @@ public static class BookingEndpoints
                 }
                 return await Record(app, db, r, userId, key, hash, new ProblemException(outcome)).ConfigureAwait(false);
             }
-            db.Events.Attach(snapshot); // EF Core checks ConcurrencyStamp = original in the UPDATE
+            // A fresh copy per attempt: SQL Server may run this transaction again (Store.WriteAsync),
+            // and the failed attempt already bumped the counters and the stamp of what it attached.
+            var ev = snapshot.Copy();
+            db.Events.Attach(ev); // EF Core checks ConcurrencyStamp = original in the UPDATE
             if (outcome == BookingStatus.Confirmed)
             {
-                snapshot.SeatsTaken += seats;
+                ev.SeatsTaken += seats;
             }
             else
             {
-                snapshot.WaitlistTaken += seats;
+                ev.WaitlistTaken += seats;
             }
-            return await Insert(app, db, r, st, snapshot, userId, key, hash, seats, outcome).ConfigureAwait(false);
+            return await Insert(app, db, r, st, ev, userId, key, hash, seats, outcome).ConfigureAwait(false);
         }).ConfigureAwait(false);
     }
 
@@ -220,7 +223,7 @@ public static class BookingEndpoints
                 }
             }
             return await Insert(app, db, r, st, e, userId, key, hash, seats, status).ConfigureAwait(false);
-        });
+        }, System.Data.IsolationLevel.ReadCommitted); // SQL Server: the conditional UPDATE locks the row (D2, E021)
 
     private static async Task<Reply> Insert(AforoApp app, AforoDb db, Req r, TxState st, Event e, string userId, string key, string hash, int seats, string status)
     {

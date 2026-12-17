@@ -3,9 +3,11 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:1c547a334138af68cb39bc40ac7cb312d805818994691ac7bd4548340947a0fa AS build
 WORKDIR /src
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+# READY_TO_RUN=false builds the JIT variant for the startup comparison (D6, docs/docker-phase.md).
+ARG READY_TO_RUN=true
 COPY . .
 RUN dotnet publish src/Aforo.Api -c Release -r linux-x64 --self-contained false \
-      -p:PublishReadyToRun=true -o /out \
+      -p:PublishReadyToRun=${READY_TO_RUN} -o /out \
  && dotnet tool restore \
  && dotnet tool run dotnet-ef migrations bundle --context SqlServerAforoDb --project src/Aforo.Infrastructure \
       --startup-project src/Aforo.Infrastructure -r linux-x64 -o /out/efbundle

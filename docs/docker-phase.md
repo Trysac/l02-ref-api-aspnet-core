@@ -128,6 +128,12 @@ requests Jaeger listed the service `aforo-l02` with 42 traces (`GET /readyz`, `G
 The spans are ASP.NET Core server spans; SQL Server calls are not instrumented (no SqlClient
 instrumentation package), so the database does not appear in the traces.
 
+## Running several repos at once
+
+The conformance oracle binds fixed ports 29100-29102 and shares one `reports/` folder, so only one
+conformance run (including the one inside `make ci` and the pre-push hook) can run per machine;
+they are serialized with a machine-wide lock directory (journal, 2026-12-17).
+
 ## Teardown
 
 `docker compose --profile full -f compose.yaml -f compose.test.yaml down -v`, the Trivy cache

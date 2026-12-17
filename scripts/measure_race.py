@@ -120,7 +120,14 @@ def main() -> int:
     parser.add_argument("--rounds", type=int, default=5)
     parser.add_argument("--events", type=int, default=1, help="spread the clients over this many events")
     parser.add_argument("--out", default="race.json")
+    parser.add_argument("--target", help="an already running test-mode API (e.g. the compose stack, D6)")
+    parser.add_argument("--store", default="SQLite local-lite (single write gate); SQL Server numbers are docker-phase D6")
     args = parser.parse_args()
+    if args.target:
+        global BASE  # noqa: PLW0603 - one module-level base URL for call()
+        BASE = args.target.rstrip("/")
+        rounds = [one_round(args.clients, args.capacity, args.events) for _ in range(args.rounds)]
+        return report(args, rounds)
     db = ROOT / "reports" / "race.db"
     for suffix in ("", "-wal", "-shm"):
         Path(f"{db}{suffix}").unlink(missing_ok=True)
@@ -139,13 +146,17 @@ def main() -> int:
     finally:
         proc.terminate()
         proc.wait(timeout=20)
+    return report(args, rounds)
+
+
+def report(args: argparse.Namespace, rounds: list[dict[str, object]]) -> int:
     summary = {
         "clients": args.clients, "capacity": args.capacity, "events": args.events, "rounds": rounds,
         "allInvariantsHold": all(r["invariantsHold"] for r in rounds),
         "p99msMedian": statistics.median(r["p99ms"] for r in rounds),
         "retriesPerRoundMedian": statistics.median(r["optimisticRetries"] for r in rounds),
         "fallbacksPerRoundMedian": statistics.median(r["fallbacks"] for r in rounds),
-        "store": "SQLite local-lite (single write gate); SQL Server numbers are docker-phase D6",
+        "store": args.store,
     }
     target = ROOT / "docs" / "measurements" / args.out
     target.parent.mkdir(parents=True, exist_ok=True)

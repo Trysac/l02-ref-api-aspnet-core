@@ -249,7 +249,11 @@ public sealed class AforoApp
     {
         ArgumentNullException.ThrowIfNull(r);
         var st = new TxState();
-        var reply = await Store.WriteAsync(db => fn(db, st), r.Ct).ConfigureAwait(false);
+        var reply = await Store.WriteAsync(db =>
+        {
+            st.Reset(); // SQL Server may run the transaction again from the start
+            return fn(db, st);
+        }, r.Ct).ConfigureAwait(false);
         if (st.Emitted)
         {
             Wake();
@@ -362,6 +366,13 @@ public sealed class TxState
 {
     public bool Emitted { get; set; }
     public Dictionary<string, List<WebhookSubscription>> Subs { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Forgets what a rolled-back attempt did.</summary>
+    public void Reset()
+    {
+        Emitted = false;
+        Subs.Clear();
+    }
 }
 
 /// <summary>"In progress" markers of idempotency keys (RN-05), in process for local-lite.</summary>

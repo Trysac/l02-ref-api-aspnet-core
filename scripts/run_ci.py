@@ -37,15 +37,22 @@ BUILD: Step = ("publish", dotnet("publish", "src/Aforo.Api", "-c", "Release", "-
                                  f"-p:Version={VERSION}", "-v", "q"))
 
 EF = ["--project", "src/Aforo.Infrastructure", "--startup-project", "src/Aforo.Infrastructure"]
-BUNDLE: Step = ("migrations-bundle", dotnet("tool", "run", "dotnet-ef", "migrations", "bundle", *EF,
-                                           "-o", f"bin/efbundle{'.exe' if os.name == 'nt' else ''}", "--force"))
+EXE = ".exe" if os.name == "nt" else ""
+# Two migrations sets (ADR 0004): AforoDb on SQLite, SqlServerAforoDb on SQL Server 2022 (docker phase D1).
+BUNDLE: Step = ("migrations-bundle", dotnet("tool", "run", "dotnet-ef", "migrations", "bundle", *EF, "--context", "AforoDb",
+                                           "-o", f"bin/efbundle{EXE}", "--force"))
+BUNDLE_SQLSERVER: Step = ("migrations-bundle-sqlserver", dotnet("tool", "run", "dotnet-ef", "migrations", "bundle", *EF,
+                                                               "--context", "SqlServerAforoDb",
+                                                               "-o", f"bin/efbundle-sqlserver{EXE}", "--force"))
 
 TARGETS: dict[str, list[Step]] = {
     "ci": [
         ("format", dotnet("format", "Aforo.slnx", "--verify-no-changes", "-v", "q")),
         ("build", dotnet("build", "Aforo.slnx", "-c", "Release", "-v", "q")),  # analyzers as errors
         ("tool-restore", dotnet("tool", "restore")),
-        ("migrations-drift", dotnet("tool", "run", "dotnet-ef", "migrations", "has-pending-model-changes", *EF)),
+        ("migrations-drift", dotnet("tool", "run", "dotnet-ef", "migrations", "has-pending-model-changes", *EF, "--context", "AforoDb")),
+        ("migrations-drift-sqlserver", dotnet("tool", "run", "dotnet-ef", "migrations", "has-pending-model-changes", *EF,
+                                              "--context", "SqlServerAforoDb")),
         ("unit-and-coverage", [*PY, "scripts/dotnet_test.py", "--threshold", "85"]),
         ("mutation", [*PY, "scripts/checks.py", "mutation"]),
         BUILD,
@@ -57,7 +64,7 @@ TARGETS: dict[str, list[Step]] = {
     "e2e": [BUILD, ("conformance-full", [*PY, "scripts/conformance.py"])],
     "eval": [BUILD, ("acceptance", [*PY, "scripts/conformance.py", "--only", "acceptance"])],
     "load": [BUILD, ("race", [*PY, "scripts/conformance.py", "--only", "race"])],
-    "build": [BUILD, ("tool-restore", dotnet("tool", "restore")), BUNDLE],
+    "build": [BUILD, ("tool-restore", dotnet("tool", "restore")), BUNDLE, BUNDLE_SQLSERVER],
 }
 
 

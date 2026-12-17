@@ -9,3 +9,10 @@ public sealed class DesignTimeFactory : IDesignTimeDbContextFactory<AforoDb>
     public AforoDb CreateDbContext(string[] args) =>
         new(new DbContextOptionsBuilder<AforoDb>().UseSqlite("Data Source=design-time.db").Options);
 }
+
+/// <summary>The SQL Server model for <c>dotnet ef --context SqlServerAforoDb</c>; it never connects.</summary>
+public sealed class SqlServerDesignTimeFactory : IDesignTimeDbContextFactory<SqlServerAforoDb>
+{
+    public SqlServerAforoDb CreateDbContext(string[] args) =>
+        new(new DbContextOptionsBuilder<SqlServerAforoDb>().UseSqlServer("Server=design-time;Database=aforo;TrustServerCertificate=True").Options);
+}

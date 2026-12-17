@@ -8,7 +8,7 @@ SPEC_TAG ?= v2.0.0
 SPEC_REPO ?= $(if $(wildcard ../r1-aforo-spec/.git),../r1-aforo-spec,https://github.com/Trysac/r1-aforo-spec.git)
 TARGET ?= http://127.0.0.1:20280
 
-.PHONY: help setup spec spec-sync build up run seed test mutation ci e2e conformance eval load bench measure policies report
+.PHONY: help setup spec spec-sync build up run seed test test-sqlserver mutation ci e2e conformance eval load bench measure policies report
 
 help: ## List targets
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-10s %s\n", $$1, $$2}'
@@ -35,6 +35,9 @@ seed: ## Reset a running test-mode instance to the seed
 
 test: ## Unit and integration tests with the 85 % coverage gate
 	$(PY) scripts/dotnet_test.py
+
+test-sqlserver: ## Integration suite on SQL Server 2022 via Testcontainers.MsSql (docker phase D1; needs Docker)
+	AFORO_IT_SQLSERVER=1 TESTCONTAINERS_RYUK_DISABLED=true dotnet test --project tests/Aforo.IntegrationTests -c Release
 
 mutation: ## Stryker.NET on the domain (break at 70 %)
 	$(PY) scripts/checks.py mutation

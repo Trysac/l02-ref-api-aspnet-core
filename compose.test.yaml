@@ -1,0 +1,12 @@
+# Test-mode override for conformance against the compose stack (docker phase D2):
+#   docker compose -f compose.yaml -f compose.test.yaml up -d --wait
+#   AFORO_CONFORMANCE_TARGET=http://127.0.0.1:20280 \
+#   AFORO_CONFORMANCE_RECEIVER_URL=http://host.docker.internal:29101 python scripts/conformance.py
+# Test mode refuses non-loopback addresses; AFORO_TEST_BIND_ANY opts in for this isolated network
+# only, and the port is still published on 127.0.0.1 alone.
+services:
+  api:
+    environment:
+      AFORO_TEST_MODE: "true"
+      AFORO_TEST_BIND_ANY: "true"
+      AFORO_CLOCK_FIXED: "2027-03-01T12:00:00Z"

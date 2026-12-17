@@ -5,12 +5,23 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Aforo.Infrastructure;
 
 /// <summary>
-/// The EF Core model. Local-lite runs it on SQLite; SQL Server 2022 is the production design
-/// (docker phase). Constraints mirror the R1 family: CHECK against overbooking and a filtered
-/// unique index for RN-02.
+/// The EF Core model. Local-lite runs it on SQLite; SQL Server 2022 runs it through
+/// <see cref="SqlServerAforoDb"/> (docker phase D1), which has its own migrations set.
+/// Constraints mirror the R1 family: CHECK against overbooking and a filtered unique index for RN-02.
 /// </summary>
-public sealed class AforoDb(DbContextOptions<AforoDb> options) : DbContext(options)
+public class AforoDb : DbContext
 {
+    public AforoDb(DbContextOptions<AforoDb> options)
+        : base(options)
+    {
+    }
+
+    /// <summary>For provider-specific subclasses (their own model and migrations).</summary>
+    protected AforoDb(DbContextOptions options)
+        : base(options)
+    {
+    }
+
     public DbSet<User> Users => Set<User>();
     public DbSet<Organization> Organizations => Set<Organization>();
     public DbSet<Membership> Memberships => Set<Membership>();

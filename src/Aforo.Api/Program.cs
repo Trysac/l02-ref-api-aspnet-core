@@ -11,6 +11,11 @@ if (args.Length > 0 && args[0] == "keygen") // aforo keygen > jwt.pem
     return 0;
 }
 
+if (args.Length > 0 && args[0] == "healthcheck") // compose healthcheck: the chiseled image has no shell or curl
+{
+    return await Healthcheck.RunAsync(args.Length > 1 ? args[1] : null).ConfigureAwait(false);
+}
+
 if (args.Length > 0 && args[0] == "policies") // u709: the endpoint policy report; non-zero on a gap
 {
     var (report, gaps) = Policies.Report(Routes.All);
@@ -25,7 +30,7 @@ builder.WebHost.ConfigureKestrel(k => k.AddServerHeader = false);
 builder.Logging.ClearProviders().AddSimpleConsole(o => o.SingleLine = true);
 builder.Host.ConfigureHostOptions(o => o.ShutdownTimeout = TimeSpan.FromSeconds(15));
 
-var store = new Store(settings.DbPath);
+var store = Store.Open(settings.DbPath);
 await store.InitializeAsync(fresh: settings.TestMode).ConfigureAwait(false); // test mode starts from a fresh seed
 var seed = Contract.LoadSeed();
 var metrics = new AforoMetrics(() =>
@@ -102,7 +107,7 @@ web.UseRouting();
 web.MapPrometheusScrapingEndpoint("/metrics");
 HttpPipeline.MapContract(web, app, Routes.All);
 web.MapFallback((HttpContext http) => HttpPipeline.NotFound(app, http));
-logger.LogInformation("aforo listening on {Addr}:{Port} testMode={TestMode} db={Db}", settings.Addr, settings.Port, settings.TestMode, settings.DbPath);
+logger.LogInformation("aforo listening on {Addr}:{Port} testMode={TestMode} db={Db}", settings.Addr, settings.Port, settings.TestMode, store.Description);
 await web.RunAsync().ConfigureAwait(false);
 await store.DisposeAsync().ConfigureAwait(false);
 metrics.Dispose();

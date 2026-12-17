@@ -5,6 +5,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
+using Testcontainers.MsSql;
 using Xunit;
 
 namespace Aforo.IntegrationTests;
@@ -33,10 +35,14 @@ internal static class Seed
     public const string Org = "/api/v1/orgs/" + Northwind;
 }
 
-/// <summary>The app in test mode on a private SQLite file, served in memory.</summary>
+/// <summary>
+/// The app in test mode, served in memory, on a private SQLite file; with AFORO_IT_SQLSERVER=1 on
+/// SQL Server 2022 in a Testcontainers.MsSql container instead (docker phase D1, `make test-sqlserver`).
+/// </summary>
 public sealed class AforoFactory : WebApplicationFactory<Program>
 {
-    public static readonly string DbPath = Path.Combine(Path.GetTempPath(), $"aforo-it-{Guid.NewGuid():N}.db");
+    public static readonly string DbPath = SqlServerContainer.ConnectionString
+        ?? Path.Combine(Path.GetTempPath(), $"aforo-it-{Guid.NewGuid():N}.db");
 
     public AforoFactory()
     {
@@ -44,6 +50,27 @@ public sealed class AforoFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("AFORO_ADDR", "127.0.0.1");
         Environment.SetEnvironmentVariable("AFORO_DB_URL", DbPath);
         Environment.SetEnvironmentVariable("AFORO_CLOCK_FIXED", "2027-03-01T12:00:00Z");
+    }
+}
+
+/// <summary>One SQL Server 2022 container for the whole run, removed when the process exits.</summary>
+internal static class SqlServerContainer
+{
+    // Pinned by digest (docker phase D1); the tag is kept readable next to it.
+    public const string Image = "mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04@sha256:4402d880dd4c34bfa7d8705e56a86cd6c88da80a1f6bbbe741f999e76264a090";
+
+    public static readonly string? ConnectionString = Start();
+
+    private static string? Start()
+    {
+        if ((Environment.GetEnvironmentVariable("AFORO_IT_SQLSERVER") ?? "") is not ("1" or "true"))
+        {
+            return null;
+        }
+        var container = new MsSqlBuilder(Image).Build();
+        container.StartAsync().GetAwaiter().GetResult();
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => container.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        return new SqlConnectionStringBuilder(container.GetConnectionString()) { InitialCatalog = "aforo_it" }.ConnectionString;
     }
 }
 

@@ -1,22 +1,34 @@
+using System.Data;
+using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace Aforo.Infrastructure;
 
 /// <summary>
-/// Persistence for local-lite (ADR 0002): SQLite in WAL mode. Reads open their own context;
+/// Persistence. Local-lite (ADR 0002) is SQLite in WAL mode: reads open their own context and
 /// every write runs in one transaction behind a single gate, because SQLite has one writer.
-/// Optimistic bookings read outside the gate and are checked by the concurrency token inside it
-/// (ADR 0001), so the optimism is real even though writes are serialized.
+/// SQL Server 2022 (docker-phase D1, ADR 0004) has no gate: each write is a SNAPSHOT transaction
+/// on a database with READ_COMMITTED_SNAPSHOT on, retried whole on an update conflict, a deadlock
+/// or a unique-key race, so a retry sees the winner's commit and answers as the serialized run would.
+/// Optimistic bookings read outside the write and are checked by the concurrency token (ADR 0001).
 /// </summary>
 public sealed class Store : IAsyncDisposable
 {
-    private readonly DbContextOptions<AforoDb> options;
+    /// <summary>Attempts of one SQL Server write before the error reaches the caller.</summary>
+    public const int MaxSqlServerAttempts = 6;
+
+    // 3960 snapshot update conflict, 1205 deadlock victim, 2601/2627 unique index or key.
+    private static readonly int[] RetryableSqlErrors = [3960, 1205, 2601, 2627];
+
+    private readonly DbContextOptions options;
     private readonly SemaphoreSlim gate = new(1, 1);
 
+    /// <summary>A SQLite store on a file (local-lite).</summary>
     public Store(string path)
     {
         Path = path;
+        Description = "sqlite:" + path;
         var cs = new SqliteConnectionStringBuilder
         {
             DataSource = path,
@@ -30,11 +42,59 @@ public sealed class Store : IAsyncDisposable
             .Options;
     }
 
+    private Store(SqlConnectionStringBuilder cs)
+    {
+        IsSqlServer = true;
+        Path = "";
+        Description = $"sqlserver:{cs.DataSource}/{cs.InitialCatalog}"; // never the password
+        options = new DbContextOptionsBuilder<SqlServerAforoDb>()
+            .UseSqlServer(cs.ConnectionString)
+            .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
+            .Options;
+    }
+
+    /// <summary>The SQLite file, or empty on SQL Server.</summary>
     public string Path { get; }
 
-    /// <summary>Applies pending migrations and turns WAL on; fresh = start from an empty file.</summary>
+    /// <summary>Provider and location for logs, without credentials.</summary>
+    public string Description { get; }
+
+    public bool IsSqlServer { get; }
+
+    /// <summary>An ADO.NET SQL Server connection string ("Server=...") or a SQLite file path.</summary>
+    public static bool IsSqlServerUrl(string url) =>
+        url is not null && url.TrimStart().StartsWith("Server=", StringComparison.OrdinalIgnoreCase);
+
+    public static Store Open(string url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        return IsSqlServerUrl(url) ? new Store(new SqlConnectionStringBuilder(url)) : new Store(url);
+    }
+
+    /// <summary>
+    /// Applies pending migrations; fresh = start from an empty database. SQLite turns WAL on;
+    /// SQL Server turns snapshot isolation and READ_COMMITTED_SNAPSHOT on.
+    /// </summary>
     public async Task InitializeAsync(bool fresh, CancellationToken ct = default)
     {
+        if (IsSqlServer)
+        {
+            await using (var db = NewContext())
+            {
+                if (fresh)
+                {
+                    await db.Database.EnsureDeletedAsync(ct).ConfigureAwait(false);
+                }
+                await db.Database.MigrateAsync(ct).ConfigureAwait(false); // Migrations/SqlServer, also as a bundle
+                await db.Database.ExecuteSqlRawAsync(
+                    "IF (SELECT snapshot_isolation_state FROM sys.databases WHERE database_id = DB_ID()) = 0 " +
+                    "ALTER DATABASE CURRENT SET ALLOW_SNAPSHOT_ISOLATION ON; " +
+                    "IF (SELECT is_read_committed_snapshot_on FROM sys.databases WHERE database_id = DB_ID()) = 0 " +
+                    "ALTER DATABASE CURRENT SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;", ct).ConfigureAwait(false);
+            }
+            SqlConnection.ClearAllPools(); // ROLLBACK IMMEDIATE may have closed pooled sessions
+            return;
+        }
         if (fresh)
         {
             foreach (var suffix in new[] { "", "-wal", "-shm" })
@@ -42,33 +102,75 @@ public sealed class Store : IAsyncDisposable
                 File.Delete(Path + suffix);
             }
         }
-        await using var db = NewContext();
-        await db.Database.MigrateAsync(ct).ConfigureAwait(false); // Migrations/ (dotnet ef), also as a bundle in CI
-        await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", ct).ConfigureAwait(false);
+        await using var lite = NewContext();
+        await lite.Database.MigrateAsync(ct).ConfigureAwait(false); // Migrations/ (dotnet ef), also as a bundle in CI
+        await lite.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", ct).ConfigureAwait(false);
     }
 
     /// <summary>A context for reads (no tracking by default).</summary>
-    public AforoDb NewContext() => new(options);
+    public AforoDb NewContext() => IsSqlServer ? new SqlServerAforoDb(options) : new AforoDb((DbContextOptions<AforoDb>)options);
 
-    /// <summary>Runs fn inside the single write transaction; any exception rolls back.</summary>
+    /// <summary>
+    /// Runs fn inside one write transaction; any exception rolls back. On SQL Server fn may run
+    /// again from the start (fresh context and snapshot), so it must keep its effects in the database.
+    /// </summary>
     public async Task<T> WriteAsync<T>(Func<AforoDb, Task<T>> fn, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(fn);
+        if (IsSqlServer)
+        {
+            return await WriteSqlServerAsync(fn, ct).ConfigureAwait(false);
+        }
         await gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            await using var db = NewContext();
-            db.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.TrackAll;
-            await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
-            var result = await fn(db).ConfigureAwait(false);
-            await db.SaveChangesAsync(ct).ConfigureAwait(false);
-            await tx.CommitAsync(ct).ConfigureAwait(false);
-            return result;
+            return await RunAsync(fn, IsolationLevel.Serializable, ct).ConfigureAwait(false);
         }
         finally
         {
             gate.Release();
         }
+    }
+
+    private async Task<T> WriteSqlServerAsync<T>(Func<AforoDb, Task<T>> fn, CancellationToken ct)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await RunAsync(fn, IsolationLevel.Snapshot, ct).ConfigureAwait(false);
+            }
+            catch (Exception e) when (attempt < MaxSqlServerAttempts && IsRetryable(e))
+            {
+                await Task.Delay(Random.Shared.Next(1, 8 * attempt), ct).ConfigureAwait(false); // jitter
+            }
+        }
+    }
+
+    private async Task<T> RunAsync<T>(Func<AforoDb, Task<T>> fn, IsolationLevel isolation, CancellationToken ct)
+    {
+        await using var db = NewContext();
+        db.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.TrackAll;
+        await using var tx = IsSqlServer
+            ? await db.Database.BeginTransactionAsync(isolation, ct).ConfigureAwait(false)
+            : await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+        var result = await fn(db).ConfigureAwait(false);
+        await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+        return result;
+    }
+
+    /// <summary>A SQL Server error that a fresh run of the whole transaction can resolve.</summary>
+    public static bool IsRetryable(Exception e)
+    {
+        for (var x = e; x is not null; x = x.InnerException)
+        {
+            if (x is SqlException sql && sql.Errors.Cast<SqlError>().Any(err => RetryableSqlErrors.Contains(err.Number)))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     public async Task<bool> PingAsync(CancellationToken ct = default)
@@ -80,7 +182,14 @@ public sealed class Store : IAsyncDisposable
     public ValueTask DisposeAsync()
     {
         gate.Dispose();
-        SqliteConnection.ClearAllPools();
+        if (IsSqlServer)
+        {
+            SqlConnection.ClearAllPools();
+        }
+        else
+        {
+            SqliteConnection.ClearAllPools();
+        }
         return ValueTask.CompletedTask;
     }
 }

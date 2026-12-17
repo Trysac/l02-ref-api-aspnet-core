@@ -29,7 +29,11 @@ def run_project(dotnet: str, name: str) -> int:
     cmd = [dotnet, "test", "--project", f"tests/{name}", "-c", "Release",
            "--results-directory", str(results),
            "--coverlet", "--coverlet-output-format", "cobertura",
+           # Own assemblies only: Testcontainers (D1) ships Docker.DotNet with symbols.
+           "--coverlet-include", "[aforo]*", "--coverlet-include", "[Aforo.*]*",
            "--coverlet-exclude-by-file", "**/obj/**",
+           # Generated SQL Server migrations: only `make test-sqlserver` (Docker) runs them (D1).
+           "--coverlet-exclude-by-file", "**/Migrations/SqlServer/**",
            "--report-xunit-junit", "--report-xunit-junit-filename", f"{name}.junit.xml"]
     print("$", " ".join(cmd), flush=True)
     return subprocess.run(cmd, cwd=ROOT, env=tool_env(), check=False).returncode

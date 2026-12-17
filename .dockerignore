@@ -1,0 +1,16 @@
+.git
+.vs
+.aforo-spec
+**/bin
+**/obj
+artifacts
+reports
+evidence
+devlog
+docs
+deploy
+coverage*
+TestResults
+*.db
+*.db-*
+.env

@@ -1,28 +1,50 @@
-# Docker phase (odd/tasks/docker-phase.md D1, D2, D7): not run yet; Docker waits for Miguel's
-# go-ahead. SQL Server 2022 Developer needs at least 2 GB of RAM (sheet section 9).
+# Docker phase (odd/tasks/docker-phase.md D2, D7). Images pinned as tag@digest (docs/docker-phase.md).
+# Secrets: `python scripts/compose_secrets.py` writes random ones to deploy/secrets/ (git-ignored).
+# SQL Server 2022 Developer needs at least 2 GB of RAM (sheet section 9).
+#   docker compose up -d --wait                                   # production-like (no test mode)
+#   docker compose -f compose.yaml -f compose.test.yaml up -d --wait  # test mode, for conformance
 name: aforo-l02
 services:
   sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04@sha256:4402d880dd4c34bfa7d8705e56a86cd6c88da80a1f6bbbe741f999e76264a090
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer
     env_file: [deploy/secrets/mssql.env] # MSSQL_SA_PASSWORD, never committed
     mem_limit: 2g
     ports: ["127.0.0.1:20283:1433"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
   api:
     build: .
-    depends_on: [sqlserver]
+    image: aforo-l02:docker-phase
+    depends_on:
+      sqlserver: { condition: service_healthy }
     environment:
       AFORO_WEBHOOK_SECRET_KEY_FILE: /run/secrets/webhook_key
       AFORO_JWT_PRIVATE_KEY_FILE: /run/secrets/jwt_key
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${AFORO_OTLP_ENDPOINT:-} # http://jaeger:4317 with the full profile (D7)
+      OTEL_SERVICE_NAME: aforo-l02
     env_file: [deploy/secrets/api.env] # AFORO_DB_URL with the SQL Server connection string (D1)
     secrets: [webhook_key, jwt_key]
     read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 1g
     ports: ["127.0.0.1:20280:8080"]
+    healthcheck:
+      test: ["CMD", "./aforo", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
   jaeger:
     profiles: [full]
-    image: jaegertracing/jaeger:2.11.0
+    image: jaegertracing/jaeger:2.11.0@sha256:b585df1b6299bbbd16bf7c679da30389349736e4b6bc8f4f500142a75bf26ca8
+    mem_limit: 512m
     ports: ["127.0.0.1:20286:16686"]
 secrets:
   webhook_key: { file: deploy/secrets/webhook_key }

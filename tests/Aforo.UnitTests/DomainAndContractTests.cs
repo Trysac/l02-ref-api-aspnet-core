@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Aforo.Api;
 using Aforo.Domain;
 using Aforo.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace Aforo.UnitTests;
@@ -155,7 +156,10 @@ public sealed class DomainAndContractTests
         Assert.Throws<InvalidOperationException>(() => From(("AFORO_WEBHOOK_SECRET_KEY", "short")));
         Assert.Throws<InvalidOperationException>(() => From(("AFORO_WEBHOOK_SECRET_KEY", new string('k', 32))));
         Assert.Throws<InvalidOperationException>(() => From(("AFORO_TEST_MODE", "true"), ("AFORO_ADDR", "0.0.0.0")));
-        Assert.Throws<InvalidOperationException>(() => From(("AFORO_TEST_MODE", "true"), ("AFORO_DB_URL", "Server=x;")));
+        Assert.Throws<InvalidOperationException>(() => From(("AFORO_TEST_MODE", "true"), ("AFORO_DB_URL", "sqlserver://x")));
+        Assert.Equal("Server=db;Database=aforo", From(("AFORO_TEST_MODE", "true"), ("AFORO_DB_URL", "Server=db;Database=aforo")).DbPath);
+        Assert.Equal("0.0.0.0", From(("AFORO_TEST_MODE", "true"), ("AFORO_ADDR", "0.0.0.0"), ("AFORO_TEST_BIND_ANY", "true")).Addr);
+        Assert.Throws<InvalidOperationException>(() => From(("AFORO_ADDR", "0.0.0.0"), ("AFORO_TEST_BIND_ANY", "true")));
         Assert.Throws<InvalidOperationException>(() => From(("AFORO_TEST_MODE", "true"), ("AFORO_CLOCK_FIXED", "soon")));
         var prod = From(("AFORO_WEBHOOK_SECRET_KEY", new string('k', 32)), ("AFORO_JWT_PRIVATE_KEY_FILE", "jwt.pem"),
             ("AFORO_CLOCK_FIXED", "2027-03-01T12:00:00Z"), ("AFORO_TRUSTED_PROXIES", "10.0.0.1, 10.0.0.2"));
@@ -239,5 +243,43 @@ public sealed class PolicyReportTests
         Assert.Contains("| POST | `/api/v1/orgs/{orgId}/events/{eventId}/bookings` | Bearer (ES256) |", report, StringComparison.Ordinal);
         var broken = Routes.All.Select(r => r.Template == "/api/v1/me" ? r with { Auth = false } : r).Append(new ContractRoute("GET", "/not-in-contract", (_, _) => Task.FromResult(Reply.Ok(200, null))));
         Assert.Equal(2, Policies.Report([.. broken]).Gaps);
+    }
+
+    [Fact]
+    public async Task Store_picks_the_provider_from_the_url_and_hides_credentials()
+    {
+        Assert.True(Store.IsSqlServerUrl(" Server=db,1433;Database=aforo"));
+        Assert.False(Store.IsSqlServerUrl("aforo.db"));
+        await using var sql = Store.Open("Server=db,1433;Database=aforo;User Id=sa;Password=not-a-real-one;TrustServerCertificate=True");
+        Assert.True(sql.IsSqlServer);
+        Assert.Equal("sqlserver:db,1433/aforo", sql.Description);
+        using (var db = sql.NewContext())
+        {
+            Assert.IsType<SqlServerAforoDb>(db);
+            Assert.Equal("datetimeoffset(3)", db.Model.FindEntityType(typeof(Booking))!.FindProperty("CreatedAt")!.GetColumnType());
+        }
+        await using var lite = Store.Open("x.db");
+        Assert.False(lite.IsSqlServer);
+        Assert.Equal("sqlite:x.db", lite.Description);
+        Assert.False(Store.IsRetryable(new InvalidOperationException("x", new TimeoutException())));
+    }
+
+    [Fact]
+    public async Task Healthcheck_reads_readyz_and_fails_closed()
+    {
+        Assert.Equal("http://127.0.0.1:9000/readyz", Healthcheck.Target(null, k => k == "AFORO_PORT" ? "9000" : null).ToString());
+        Assert.Equal("http://api:8080/readyz", Healthcheck.Target("http://api:8080/").ToString());
+        using var ok = new StubHandler(_ => new HttpResponseMessage(System.Net.HttpStatusCode.OK));
+        Assert.Equal(0, await Healthcheck.RunAsync("http://api:8080", ok));
+        using var down = new StubHandler(_ => new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable));
+        Assert.Equal(1, await Healthcheck.RunAsync("http://api:8080", down));
+        using var refused = new StubHandler(_ => throw new HttpRequestException("refused"));
+        Assert.Equal(1, await Healthcheck.RunAsync("http://api:8080", refused));
+    }
+
+    private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> reply) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(reply(request));
     }
 }

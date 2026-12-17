@@ -125,7 +125,12 @@ def main() -> int:
         print(f"needs uv and a checkout of r1-aforo-spec at {SPEC}", file=sys.stderr)
         return 2
     with ExitStack() as stack:
-        target = stack.enter_context(app(TARGET_PORT, test_mode=True))
+        # AFORO_CONFORMANCE_TARGET: an already running test-mode API, e.g. the compose stack on
+        # SQL Server (docker phase D2); the non-test probe still runs the local build.
+        external = os.environ.get("AFORO_CONFORMANCE_TARGET")
+        if external:
+            _ready(external.rstrip("/"))
+        target = external.rstrip("/") if external else stack.enter_context(app(TARGET_PORT, test_mode=True))
         non_test = stack.enter_context(app(NON_TEST_PORT, test_mode=False))
         cmd = [uv, "run", "--frozen", "--project", str(SPEC), "aforo-conformance", "run",
                "--target", target, "--non-test-target", non_test, "--label", "L02"]
@@ -133,6 +138,8 @@ def main() -> int:
             cmd.append("--fast")
         if args.only:
             cmd += ["--only", args.only]
+        if os.environ.get("AFORO_CONFORMANCE_RECEIVER_URL"):  # the receiver as a container sees it
+            cmd += ["--receiver-url", os.environ["AFORO_CONFORMANCE_RECEIVER_URL"]]
         env = {**os.environ}
         env.setdefault("UV_PYTHON_INSTALL_DIR", str(Path.home() / ".toolchains" / "python"))
         code = subprocess.run(cmd, cwd=SPEC, env=env, check=False).returncode

@@ -1,15 +1,17 @@
-# Docker phase (odd/tasks/docker-phase.md D3): not built yet; Docker waits for Miguel's go-ahead.
+# Docker phase (odd/tasks/docker-phase.md D3). Images pinned as tag@digest (docs/docker-phase.md).
 # Chiseled ASP.NET Core runtime (sheet section 9): no shell, no package manager, non-root.
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:1c547a334138af68cb39bc40ac7cb312d805818994691ac7bd4548340947a0fa AS build
 WORKDIR /src
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 COPY . .
 RUN dotnet publish src/Aforo.Api -c Release -r linux-x64 --self-contained false \
       -p:PublishReadyToRun=true -o /out \
  && dotnet tool restore \
- && dotnet tool run dotnet-ef migrations bundle --project src/Aforo.Infrastructure \
+ && dotnet tool run dotnet-ef migrations bundle --context SqlServerAforoDb --project src/Aforo.Infrastructure \
       --startup-project src/Aforo.Infrastructure -r linux-x64 -o /out/efbundle
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled
+# -extra: ICU and tzdata; SqlClient refuses globalization-invariant mode (docs/docker-phase.md, E019).
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled-extra@sha256:d423e62cc92855b5bfcd0ddde7d03d11731d5e689ec82f7e93a1756302a400a8
 WORKDIR /app
 COPY --from=build /out .
 ENV AFORO_ADDR=0.0.0.0 AFORO_PORT=8080 DOTNET_gcServer=1

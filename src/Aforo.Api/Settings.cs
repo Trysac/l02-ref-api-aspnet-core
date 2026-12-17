@@ -71,11 +71,14 @@ public sealed class Settings
         var testMode = (env("AFORO_TEST_MODE") ?? "").ToLowerInvariant() is "true" or "1";
         var port = int.TryParse(env("AFORO_PORT"), CultureInfo.InvariantCulture, out var p) ? p : 8080;
         var db = env("AFORO_DB_URL") ?? "";
-        if (db.StartsWith("Server=", StringComparison.OrdinalIgnoreCase) || db.StartsWith("sqlserver://", StringComparison.OrdinalIgnoreCase))
+        if (db.StartsWith("sqlserver://", StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException("AFORO_DB_URL: the SQL Server wiring is docker-phase task D1; local-lite uses a SQLite file path");
+            throw new InvalidOperationException("AFORO_DB_URL: SQL Server takes an ADO.NET connection string (Server=...;Database=...)");
         }
-        db = db.Replace("sqlite://", "", StringComparison.Ordinal);
+        if (!Infrastructure.Store.IsSqlServerUrl(db))
+        {
+            db = db.Replace("sqlite://", "", StringComparison.Ordinal);
+        }
         if (db.Length == 0)
         {
             db = Path.Combine(Path.GetTempPath(), $"aforo-l02-{port}.db");
@@ -111,8 +114,18 @@ public sealed class Settings
         };
         if (s.TestMode)
         {
-            // Test mode hands out owner tokens without a password: never off loopback (spec §3.9).
-            return Loopback(s.Addr) ? s : throw new InvalidOperationException("AFORO_TEST_MODE requires a loopback AFORO_ADDR");
+            // Test mode hands out owner tokens without a password: never off loopback (spec §3.9),
+            // unless AFORO_TEST_BIND_ANY opts in for an isolated container network (docker phase D2).
+            if (Loopback(s.Addr))
+            {
+                return s;
+            }
+            if ((env("AFORO_TEST_BIND_ANY") ?? "").ToLowerInvariant() is "true" or "1")
+            {
+                Trace.TraceWarning("AFORO_TEST_BIND_ANY: test mode listens on {0}; only for an isolated network", s.Addr);
+                return s;
+            }
+            throw new InvalidOperationException("AFORO_TEST_MODE requires a loopback AFORO_ADDR (or AFORO_TEST_BIND_ANY=true on an isolated network)");
         }
         if ((s.WebhookKey?.Length ?? 0) < 32)
         {

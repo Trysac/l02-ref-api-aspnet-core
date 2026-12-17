@@ -75,3 +75,10 @@ Mapping to SQL Server 2022 (docker-phase task D1):
 
 `ci` runs migrations-drift, the integration tests (which migrate a fresh file) and the suite on a
 fresh database per instance. Revisit at docker-phase D1.
+
+Update 2026-12-17 (docker-phase D1 implemented): the mapping above is in the code as
+`SqlServerAforoDb` with its own migrations set. "Concurrent transactions" became SNAPSHOT
+transactions retried whole on update conflicts, deadlocks and unique-key races, so endpoints
+without a concurrency token keep the serialized behaviour; strings carry a binary collation to
+match SQLite. The integration suite passes on SQL Server 2022 through Testcontainers
+(`make test-sqlserver`); evidence in `docs/docker-phase.md`.

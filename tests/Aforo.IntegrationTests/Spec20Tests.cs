@@ -179,7 +179,7 @@ public sealed class Spec20Tests(AforoFactory factory)
         var owner = await api.Login(Seed.Ava);
         var lucia = await api.Login(Seed.Lucia);
         var id = (await Invite(owner, Seed.Lucia)).Json["id"]!.GetValue<string>();
-        await using var store = new Store(AforoFactory.DbPath);
+        await using var store = Store.Open(AforoFactory.DbPath);
         await using (var db = store.NewContext())
         {
             await db.Invitations.Where(i => i.Id == id).ExecuteUpdateAsync(

@@ -115,6 +115,7 @@ flowchart LR
 | [0003](docs/adr/0003-aot-what-worked-and-what-did-not.md) | AOT: qué funcionó y qué no; se entrega ReadyToRun |
 | [0004](docs/adr/0004-local-lite-sqlite-and-the-sql-server-design.md) | Local-lite en SQLite con una compuerta de escritura; SQL Server 2022 en la fase Docker |
 | [0005](docs/adr/0005-toolchain-tests-and-operations.md) | Toolchain, pila de pruebas (MTP, coverlet.MTP, Stryker) y valores de operación |
+| [0006](docs/adr/0006-native-aot-blocked-by-ef-query-precompilation.md) | Native AOT sigue bloqueado: EF Core 10 no precompila consultas sobre un contexto recibido como parámetro; se mantiene ReadyToRun |
 
 ## Cómo se construyó
 

@@ -96,10 +96,21 @@ In the pinned SDK image with clang and zlib (Ubuntu packages, throwaway containe
   IL3050 ×56, IL2104 ×6, IL3053 ×5, IL3002 ×4, IL3000 ×1) at 133 sites; binary 53.3 MB.
 - Start: `Model building is not supported when publishing with NativeAOT. Use a compiled model.`
 
-Next step (a scope decision, not a fix): `dotnet ef dbcontext optimize --nativeaot
---precompile-queries` for `SqlServerAforoDb` (experimental in EF Core 10) and replacing the
-reflection-based `JsonNode` serialization the warnings point at. Peak of the AOT build container:
-4,079 MiB.
+Peak of the AOT build container: 4,079 MiB.
+
+Retried on 2026-12-21 (backlog item 7, ADR 0006), still **blocked**, now for a precise reason:
+- The compiled model generates fine for both contexts, but EF Core 10.0.15 also refuses, under
+  NativeAOT, any query that was not precompiled and the runtime migrator (its own messages).
+- `dotnet ef dbcontext optimize --precompile-queries --nativeaot` in the pinned SDK container
+  (on Windows Roslyn's build host times out) fails on all 75 query sites: 52 "Dynamic LINQ
+  queries are not supported", plus unknown identifiers, `UnreachableException` on captured
+  parameters and 4 query-syntax sites; on `SqlServerAforoDb` the root `db` (typed as the base
+  `AforoDb`) is not even recognised (19 sites).
+- A minimal probe shows the rule: only a query on a context created as a local in the same
+  method precompiles; a context received as a parameter does not, even with a constant predicate.
+  Every write here runs as a retried closure that receives the context (ADR 0004, E021, E022).
+- No AOT image could serve a query, so no AOT size, startup, RSS, throughput or conformance figure
+  exists; ReadyToRun stays (D6 figures). The experiment's code was reverted.
 
 ## D6 — bench on SQL Server
 

@@ -3,6 +3,7 @@
 - Status: accepted (revisable-por-miguel)
 - Date: 2026-11-21
 - Deciders: principal engineer (agent); Miguel reviews
+- Amended by: ADR 0006 (2026-12-21): the compiled model is not enough; EF Core 10 query precompilation fails on all 75 query sites, so AOT stays blocked and ReadyToRun stays
 
 ## Context and problem statement
 

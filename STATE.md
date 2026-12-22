@@ -1,6 +1,6 @@
 # Aforo API C# ASP.NET Core — state
 
-Last update: 2026-12-21 (wave 2, backlog item 7: Native AOT retried, still blocked by EF Core query precompilation, ADR 0006)
+Last update: 2026-12-21 (wave 2: AOT still blocked (ADR 0006); Dockerfile restore layer kept; D6 max RPS 1,750/s with p99 < 250 ms; E024 open)
 Phase: F6 — Released 1.1.1 (contract 2.0.0); closed in code, remaining items under Falta (Miguel)
 
 ## Estado: CERRADO EN CÓDIGO (2026-12-16)
@@ -25,8 +25,7 @@ Código completo y verificado en local (make ci verde: 339 pruebas registradas, 
 
 ## Proposals (bigger improvements, not started)
 - Native AOT without waiting for EF: a second, AOT-only data layer (ADO.NET or Dapper.AOT) for SQL Server. Several sessions and two data layers to keep in sync; only worth it if cold start matters in a deployment (today 2,934 ms to ready in the image, most of it migrating and seeding the fresh test database).
-- Dockerfile restore layer: copy the `*.csproj`, `Directory.*.props` and `dotnet-tools.json` first and restore before `COPY . .`, so a code-only change does not download packages again (needs one image build to measure).
-- D6 max-RPS search (p99 < 250 ms) on the normal mix is still not run.
+- E024 (open): one API crash (exit 139, fail-fast inside SqlClient `BuildParamList`) when the stack was hit cold at 1,750/s; not reproduced in a second try. Reproduce with a mini dump before relying on the image under heavy load.
 
 ## Blocks
 | Block | Content | Status | Verify |

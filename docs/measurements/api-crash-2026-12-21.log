@@ -1,0 +1,11 @@
+info: aforo[0] aforo listening on 0.0.0.0:8080 testMode=True db=sqlserver:sqlserver,1433/aforo
+warn: Microsoft.AspNetCore.Hosting.Diagnostics[15] Overriding HTTP_PORTS '8080' and HTTPS_PORTS ''. Binding to values defined by URLS instead 'http://0.0.0.0:8080'.
+Process terminated.
+UnhandledException
+   at System.Environment.FailFast(System.Runtime.CompilerServices.StackCrawlMarkHandle, System.String, System.Runtime.CompilerServices.ObjectHandleOnStack, System.String)
+   at System.Environment.FailFast(System.Threading.StackCrawlMark ByRef, System.String, System.Exception, System.String)
+   at System.Environment.FailFast(System.String)
+   at System.Runtime.EH.FallbackFailFast(System.Runtime.RhFailFastReason, System.Object)
+   at System.Runtime.EH.UnhandledExceptionFailFastViaClasslib(System.Runtime.RhFailFastReason, System.Object, IntPtr, ExInfo ByRef)
+   at System.Runtime.EH.DispatchEx(System.Runtime.StackFrameIterator ByRef, ExInfo ByRef)
+   at Microsoft.Data.SqlClient.SqlCommand.BuildParamList(Microsoft.Data.SqlClient.TdsParser, Microsoft.Data.SqlClient.SqlParameterCollection, Boolean)

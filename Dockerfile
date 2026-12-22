@@ -5,10 +5,16 @@ WORKDIR /src
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 # READY_TO_RUN=false builds the JIT variant for the startup comparison (D6, docs/docker-phase.md).
 ARG READY_TO_RUN=true
+# Restore layer: only the project and package files, so a source-only change reuses the packages.
+COPY global.json Directory.Build.props Directory.Packages.props dotnet-tools.json ./
+COPY src/Aforo.Domain/Aforo.Domain.csproj src/Aforo.Domain/
+COPY src/Aforo.Infrastructure/Aforo.Infrastructure.csproj src/Aforo.Infrastructure/
+COPY src/Aforo.Api/Aforo.Api.csproj src/Aforo.Api/
+RUN dotnet restore src/Aforo.Api -r linux-x64 -p:PublishReadyToRun=${READY_TO_RUN} \
+ && dotnet tool restore
 COPY . .
-RUN dotnet publish src/Aforo.Api -c Release -r linux-x64 --self-contained false \
+RUN dotnet publish src/Aforo.Api -c Release -r linux-x64 --self-contained false --no-restore \
       -p:PublishReadyToRun=${READY_TO_RUN} -o /out \
- && dotnet tool restore \
  && dotnet tool run dotnet-ef migrations bundle --context SqlServerAforoDb --project src/Aforo.Infrastructure \
       --startup-project src/Aforo.Infrastructure -r linux-x64 -o /out/efbundle
 

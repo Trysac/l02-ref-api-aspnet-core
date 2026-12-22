@@ -74,6 +74,22 @@ loopback receiver through Docker Desktop, checked; no firewall rule needed).
 - Trivy 0.77.0 `image --severity HIGH,CRITICAL`: **0** (Ubuntu 24.04 packages and the three
   `deps.json`). Trivy `fs` on the repository (vuln, secret, misconfig): **0** High/Critical, Dockerfile
   misconfiguration 0. The single-file migrations bundle is not unpacked by Trivy (not scanned).
+- Restore layer (2026-12-21, wave 2): the build stage copies `global.json`, the `Directory.*.props`,
+  `dotnet-tools.json` and the three `*.csproj` first, runs `dotnet restore -r linux-x64` (with the
+  ReadyToRun flag, so the crossgen pack is in the layer) and `dotnet tool restore`, then copies the
+  sources and publishes with `--no-restore`. Timed with BuildKit, base images local, two rounds
+  alternating old and new Dockerfile (other repos were building and benching on the same laptop, so
+  single runs swing by up to 2x); a "source-only" rebuild appends a comment to one `.cs` file:
+
+  | Build | Before (two runs) | After (two runs) |
+  |---|---|---|
+  | Cold (`--no-cache`) | 171.4 s, 85.0 s | 97.5 s, 83.7 s |
+  | Source-only change | 118.4 s, 84.5 s | 54.4 s, 69.6 s |
+  | Source-only: the publish step | 102.4 s, 71.2 s | 38.9 s, 56.9 s |
+
+  Before, a source-only change re-ran the whole restore (the old `COPY . .` sat above it) and cost
+  as much as a cold build; after, it reuses the package layer: about 40 % less on the mean
+  (101 s to 62 s). A cold build is unchanged within the noise (one more layer). Kept.
 
 ## D4 — OWASP ZAP API scan
 
@@ -130,7 +146,36 @@ Retried on 2026-12-21 (backlog item 7, ADR 0006), still **blocked**, now for a p
   On one hot row SQL Server is slower than the SQLite write gate: every SNAPSHOT conflict (3960)
   costs a rollback and a retry with backoff (E021, E022), and the 300 clients run from the same
   laptop. Correctness holds; latency on a single hot event is the known cost of the optimistic path.
-- Not run: the max-RPS search (p99 < 250 ms) on the normal mix.
+- Max-RPS search (2026-12-21, wave 2; `bench/k6-mix.js`, `docs/measurements/max-rps-sqlserver.json`):
+  the ReadyToRun image in test mode against SQL Server in compose (api `mem_limit` 1g, SQL Server 2g),
+  k6 1.8.3 in a container on the compose network (512 MiB), constant arrival rate, 20 s per rate.
+  The mix is the read side of a normal day: 35 % events list, 25 % availability, 20 % event, 10 %
+  `/me`, 10 % my bookings, spread over 1,000 fresh members per rate so the 120/min per-user quota is
+  never hit (any non-200 counts as a failure). Writes are covered by the stampede above. Other repos
+  were running stacks on the same laptop, so the figures are a floor, not a capacity plan.
+
+  | Rate | Run 1: p50 / p99 | Run 1: dropped | Run 4: p50 / p99 | Run 4: dropped |
+  |---|---|---|---|---|
+  | 250/s | 5.8 / 10.2 ms | 0 | 6.5 / 27.9 ms | 0 |
+  | 1,000/s | 6.3 / 17.9 ms | 0 | 7.3 / 15.2 ms | 0 |
+  | 1,500/s | 7.9 / 27.3 ms | 0 | 10.3 / 91.6 ms | 41 |
+  | 1,750/s | - | - | 19.8 / 168.2 ms | 412 |
+  | 2,000/s | 13.9 / 138.0 ms | 242 | 237.7 / 881.4 ms | 7,240 |
+  | 2,500-3,000/s | 256.9 / 776.1 ms (3,000) | 23,295 | 291.2 / 863.1 ms (2,500) | 17,213 |
+
+  0 non-200 and 0 5xx in every passing row. **Highest rate with p99 < 250 ms and 0 5xx: 1,750/s
+  in both warm runs** (2,000/s passed once, in run 1); past that the API serves about 1,600/s and the
+  rest queues (k6 drops iterations once 600 VUs are busy). API memory under load 140-360 MiB, SQL
+  Server about 850 MiB.
+- **Crash found (E024, open):** in run 2 the stack was started straight at 1,750/s without the
+  warm-up steps and the API process died 26 s after start (exit 139, not OOM-killed):
+  `Process terminated. UnhandledException` with a single managed frame,
+  `Microsoft.Data.SqlClient.SqlCommand.BuildParamList` (SqlClient 6.1.7), via the runtime's
+  fallback fail-fast (the exception could not even be described;
+  `docs/measurements/api-crash-2026-12-21.log`). Run 3 repeated the same cold start at 1,750/s and
+  did not crash; no other run crashed. Cause not established. compose has no `restart` policy, so
+  the API would stay down; it stays open until it is reproduced with a dump
+  (`DOTNET_DbgEnableMiniDump=1`).
 
 ## D7 — Jaeger
 

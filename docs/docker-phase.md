@@ -216,7 +216,11 @@ Retried on 2026-12-21 (backlog item 7, ADR 0006), still **blocked**, now for a p
 - Full conformance on the final wave 3 image (SqlClient 6.1.8, warm-up on, SQL Server
   2022-CU28-GDR1, compose test stack): **379/379** (acceptance 63, security 148, webhooks 6,
   race 5, contract 51 with 23,879 generated cases, newman 106) in 530 s; API 222 MiB after the
-  run, 0 restarts; warm-up 595 ms (pool 87 ms); evidence/2026-12-22/conformance-L02.json.
+  run, 0 restarts; warm-up 595 ms (pool 87 ms).
+- Full conformance again on the final image with the CORP header (E028), warm-up on: **379/379**
+  (acceptance 63, security 148, webhooks 6, race 5, contract 51 with 23,879 generated cases,
+  newman 106) in 558 s; API 206 MiB after the run, 0 restarts; warm-up 869 ms (pool 102 ms);
+  evidence/2026-12-22/conformance-L02.json (this run replaced the earlier one of the same day).
 
 ## D7 — Jaeger
 

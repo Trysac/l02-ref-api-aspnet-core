@@ -20,19 +20,19 @@
 <text x="10" y="202" font-family="sans-serif" font-size="12" fill="#111827">tooling</text>
 <rect x="190" y="186" width="180" height="22" fill="#0891b2" rx="3"/>
 <text x="376" y="202" font-family="sans-serif" font-size="12" fill="#111827">2</text>
-<text x="10" y="232" font-family="sans-serif" font-size="12" fill="#111827">config</text>
-<rect x="190" y="216" width="90" height="22" fill="#4b5563" rx="3"/>
-<text x="286" y="232" font-family="sans-serif" font-size="12" fill="#111827">1</text>
-<text x="10" y="262" font-family="sans-serif" font-size="12" fill="#111827">toolchain</text>
+<text x="10" y="232" font-family="sans-serif" font-size="12" fill="#111827">dependency</text>
+<rect x="190" y="216" width="180" height="22" fill="#4b5563" rx="3"/>
+<text x="376" y="232" font-family="sans-serif" font-size="12" fill="#111827">2</text>
+<text x="10" y="262" font-family="sans-serif" font-size="12" fill="#111827">config</text>
 <rect x="190" y="246" width="90" height="22" fill="#2563eb" rx="3"/>
 <text x="286" y="262" font-family="sans-serif" font-size="12" fill="#111827">1</text>
-<text x="10" y="292" font-family="sans-serif" font-size="12" fill="#111827">environment</text>
+<text x="10" y="292" font-family="sans-serif" font-size="12" fill="#111827">toolchain</text>
 <rect x="190" y="276" width="90" height="22" fill="#16a34a" rx="3"/>
 <text x="286" y="292" font-family="sans-serif" font-size="12" fill="#111827">1</text>
-<text x="10" y="322" font-family="sans-serif" font-size="12" fill="#111827">process</text>
+<text x="10" y="322" font-family="sans-serif" font-size="12" fill="#111827">environment</text>
 <rect x="190" y="306" width="90" height="22" fill="#dc2626" rx="3"/>
 <text x="286" y="322" font-family="sans-serif" font-size="12" fill="#111827">1</text>
-<text x="10" y="352" font-family="sans-serif" font-size="12" fill="#111827">dependency</text>
+<text x="10" y="352" font-family="sans-serif" font-size="12" fill="#111827">process</text>
 <rect x="190" y="336" width="90" height="22" fill="#9333ea" rx="3"/>
 <text x="286" y="352" font-family="sans-serif" font-size="12" fill="#111827">1</text>
 </svg>

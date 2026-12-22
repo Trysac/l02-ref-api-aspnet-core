@@ -202,6 +202,18 @@ Retried on 2026-12-21 (backlog item 7, ADR 0006), still **blocked**, now for a p
   both variants were capacity-bound on the shared laptop (2,600 vs 1,914 ms, inconclusive,
   cold-start-1750.json). This also supersedes the cold-start note in D6 above: the gate is the
   warm-up that note recommended.
+- SQL Server 2025 (`2025-CU11-GDR1-ubuntu-24.04`) scanned as the other official option: 21 High
+  [7 IDs] vs 19 [6] on 2022-CU28-GDR1, the same Go stdlib and glibc IDs plus one more; not adopted
+  (ADR 0009), image removed after the scan.
+- ZAP 2.17.1 API scan, authenticated, on the production-like stack with the final image
+  (`python scripts/zap_scan.py`, docs/measurements/zap-2026-12-22.json): 156 URLs, **0 High,
+  0 Medium, 1 Low** (Cross-Origin-Resource-Policy, 90004: 5 instances in the JSON report, "x 6" in the WARN line),
+  4 informational; FAIL 0, WARN 1, PASS 119. Same counts as D4 on 2026-12-17 (0/0/1, PASS 119).
+  The scan is now a script (it was run by hand in D4).
+- Full conformance on the final wave 3 image (SqlClient 6.1.8, warm-up on, SQL Server
+  2022-CU28-GDR1, compose test stack): **379/379** (acceptance 63, security 148, webhooks 6,
+  race 5, contract 51 with 23,879 generated cases, newman 106) in 530 s; API 222 MiB after the
+  run, 0 restarts; warm-up 595 ms (pool 87 ms); evidence/2026-12-22/conformance-L02.json.
 
 ## D7 — Jaeger
 

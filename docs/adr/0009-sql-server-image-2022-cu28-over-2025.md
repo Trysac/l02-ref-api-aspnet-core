@@ -72,6 +72,8 @@ accepted (l04 does the same for PostgreSQL). Option 3 is therefore taken in that
   SQL Server healthy through the new HEALTHCHECK and the compose probe, `/readyz` 200, register 201,
   login 200, create organization 201.
 - Compose (`build: docker/mssql`) and Testcontainers now use `aforo-l02-mssql:2022-cu28-gdr1-patched`.
+- Full conformance on the compose stack with this image and the final API image: 379/379 in
+  474 s, 0 restarts (evidence/2026-12-22/conformance-L02.json).
 - Cost: one local image build (about 2.4 GB, mostly the official layers) and a rebuild when the
   pinned digest moves.
 

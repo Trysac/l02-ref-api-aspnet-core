@@ -224,7 +224,7 @@ Retried on 2026-12-21 (backlog item 7, ADR 0006), still **blocked**, now for a p
 - SQL Server dev image with its Ubuntu packages upgraded (`docker/mssql`, ADR 0009 amendment): 35
   packages, glibc 2.35-0ubuntu3.19; Trivy 15 High [5] / 75 Medium [43] / 24 Low [11] (was 19 [6] /
   209 [110] / 36 [16]); `make test-sqlserver` 17/17 and a compose smoke pass on it. The 5 High IDs
-  left are Go stdlib inside Microsoft's binaries. Full conformance was not rerun on it.
+  left are Go stdlib inside Microsoft's binaries. Full conformance on it with the final API image (compose stack, `--no-build`): 379/379 in 474 s, 0 restarts, API 204 MiB / 1 GiB, SQL Server 1.39 GiB / 2 GiB, warm-up 615 ms.
 
 ## D7 — Jaeger
 

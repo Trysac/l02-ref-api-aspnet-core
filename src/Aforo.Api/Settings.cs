@@ -36,6 +36,14 @@ public sealed class Settings
     public IReadOnlySet<string> TrustedProxies { get; init; } = new HashSet<string>();
     public string? OtlpEndpoint { get; init; }
 
+    /// <summary>Readiness gate (ADR 0008): /readyz answers 503 until the warm-up has run. AFORO_WARMUP=false turns it off.</summary>
+    public bool Warmup { get; init; } = true;
+
+    /// <summary>SQL Server connections the warm-up opens, kept as the pool's minimum (AFORO_WARMUP_POOL, 0 to 100).</summary>
+    public int WarmupPool { get; init; } = DefaultWarmupPool;
+
+    public const int DefaultWarmupPool = 32;
+
     public IClock Clock() => ClockFixed is { } t ? new FixedClock(t) : new SystemClock();
 
     /// <summary>
@@ -111,6 +119,11 @@ public sealed class Settings
             TrustedProxies = (env("AFORO_TRUSTED_PROXIES") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Select(NormalizeIp).ToHashSet(StringComparer.Ordinal),
             OtlpEndpoint = env("OTEL_EXPORTER_OTLP_ENDPOINT"),
+            Warmup = (env("AFORO_WARMUP") ?? "").ToLowerInvariant() is not ("false" or "0"),
+            WarmupPool = env("AFORO_WARMUP_POOL") is { Length: > 0 } wp
+                ? int.TryParse(wp, CultureInfo.InvariantCulture, out var n) && n is >= 0 and <= 100
+                    ? n : throw new InvalidOperationException("AFORO_WARMUP_POOL must be an integer from 0 to 100")
+                : DefaultWarmupPool,
         };
         if (s.TestMode)
         {
@@ -228,6 +241,9 @@ public sealed class RateLimiter
     }
 
     public void Clear() => windows.Clear();
+
+    /// <summary>Drops one subject's window: the warm-up's own requests must not eat a user's quota (ADR 0008).</summary>
+    public void Forget(string policy, string subject) => windows.TryRemove(policy + ":" + subject, out _);
 
     /// <summary>Two policies on one request (`user` and `invite`): both listed in each header (spec §3.5).</summary>
     public static RateDecision Merge(RateDecision first, RateDecision second)

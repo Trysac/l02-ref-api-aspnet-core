@@ -1,6 +1,6 @@
 # Docker phase (odd/tasks/docker-phase.md D3). Images pinned as tag@digest (docs/docker-phase.md).
 # Chiseled ASP.NET Core runtime (sheet section 9): no shell, no package manager, non-root.
-FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:1c547a334138af68cb39bc40ac7cb312d805818994691ac7bd4548340947a0fa AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e AS build
 WORKDIR /src
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 # READY_TO_RUN=false builds the JIT variant for the startup comparison (D6, docs/docker-phase.md).
@@ -25,4 +25,6 @@ COPY --from=build /out .
 ENV AFORO_ADDR=0.0.0.0 AFORO_PORT=8080 DOTNET_gcServer=1
 EXPOSE 8080
 USER app
+# Exec form (no shell in the image): /readyz is 200 only after the warm-up (ADR 0008); Trivy DS-0026.
+HEALTHCHECK --interval=5s --timeout=5s --start-period=10s --start-interval=1s --retries=30 CMD ["./aforo", "healthcheck"]
 ENTRYPOINT ["./aforo"]

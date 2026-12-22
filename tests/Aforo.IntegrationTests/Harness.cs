@@ -50,6 +50,7 @@ public sealed class AforoFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("AFORO_ADDR", "127.0.0.1");
         Environment.SetEnvironmentVariable("AFORO_DB_URL", DbPath);
         Environment.SetEnvironmentVariable("AFORO_CLOCK_FIXED", "2027-03-01T12:00:00Z");
+        Environment.SetEnvironmentVariable("AFORO_WARMUP", "false"); // no Kestrel socket in memory; Warmup has its own tests
     }
 }
 
@@ -57,7 +58,7 @@ public sealed class AforoFactory : WebApplicationFactory<Program>
 internal static class SqlServerContainer
 {
     // Pinned by digest (docker phase D1); the tag is kept readable next to it.
-    public const string Image = "mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04@sha256:4402d880dd4c34bfa7d8705e56a86cd6c88da80a1f6bbbe741f999e76264a090";
+    public const string Image = "mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff";
 
     public static readonly string? ConnectionString = Start();
 
@@ -67,7 +68,8 @@ internal static class SqlServerContainer
         {
             return null;
         }
-        var container = new MsSqlBuilder(Image).Build();
+        // 2 GiB, as in compose: every container on the shared laptop has a memory limit (BRIEF, RAM).
+        var container = new MsSqlBuilder(Image).WithCreateParameterModifier(p => p.HostConfig!.Memory = 2L * 1024 * 1024 * 1024).Build();
         container.StartAsync().GetAwaiter().GetResult();
         AppDomain.CurrentDomain.ProcessExit += (_, _) => container.DisposeAsync().AsTask().GetAwaiter().GetResult();
         return new SqlConnectionStringBuilder(container.GetConnectionString()) { InitialCatalog = "aforo_it" }.ConnectionString;

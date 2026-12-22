@@ -78,6 +78,13 @@ public sealed class AforoApp
 
     public void Drain() => draining = true;
 
+    private volatile bool warm;
+
+    /// <summary>False until the start-up warm-up has run (ADR 0008): /readyz answers 503 meanwhile.</summary>
+    public bool Warm => warm;
+
+    public void MarkWarm() => warm = true;
+
     public DateTime Now => Clock.Now;
 
     public const string ApiBase = "/api/v1";

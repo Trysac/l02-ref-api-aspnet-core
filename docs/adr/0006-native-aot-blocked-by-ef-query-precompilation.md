@@ -1,6 +1,6 @@
 # ADR-0006: Native AOT stays blocked: EF Core 10 cannot precompile this repo's queries; keep ReadyToRun
 
-- Status: accepted (revisable-por-miguel)
+- Status: Accepted (decision delegated by Miguel, 2026-12-22)
 - Date: 2026-12-21
 - Deciders: principal engineer (agent); Miguel reviews
 - Amends: ADR 0003 (its "D5 retries AOT with a compiled model" validation step is now done)
@@ -81,3 +81,14 @@ throughput or conformance number for AOT; the ReadyToRun figures stay the refere
 Retry when an EF Core release notes precompiled-query support for contexts passed as parameters
 (or EF Core 11 on an LTS runtime): run the optimize step above; if it reports 0 errors, build the
 AOT target and measure it against ReadyToRun with `scripts/measure_image_startup.py`.
+
+## Acceptance (2026-12-22, wave 3)
+
+Accepted (decision delegated by Miguel, 2026-12-22). Technical reason: EF Core 10 cannot
+precompile a query whose context arrives as a parameter (the probe in "What was found", point 4),
+and every transaction here receives its context on purpose so SQL Server can rerun it whole
+(ADR 0004, E021, E022). Rewriting the data layer around query precompilation, which EF Core 10
+itself labels experimental, would put the API's correctness core on an unstable feature for a
+start-up gain that ReadyToRun already partly delivers (2,934 ms vs 3,906 ms JIT). The
+"Validation" trigger above stays the only reason to reopen it; `dotnet list package --outdated`
+on 2026-12-22 already offers EF Core 11.0.1, which needs .NET 11 (STS), so it is not taken here.

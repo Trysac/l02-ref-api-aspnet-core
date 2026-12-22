@@ -354,6 +354,25 @@ public sealed class ApiFlowTests(AforoFactory factory)
     }
 
     [Fact]
+    public async Task Warmup_sends_the_hot_routes_as_a_member_and_leaves_its_quota_untouched()
+    {
+        await api.Reset();
+        var app = factory.Services.GetRequiredService<AforoApp>();
+        Assert.True(app.Warm); // AFORO_WARMUP=false in the factory: ready at once
+        using var client = factory.CreateClient();
+        Assert.Equal(5 * Warmup.RoundsPerRoute, await Warmup.RunAsync(app, client, 4, TestContext.Current.CancellationToken));
+        Assert.True(app.Warm);
+        string userId;
+        await using (var db = app.Store.NewContext())
+        {
+            userId = db.Memberships.OrderBy(m => m.Seq).First().UserId;
+        }
+        var me = await api.Get("/api/v1/me", app.Issuer.Issue(userId, app.Now));
+        Assert.Equal(200, me.Status);
+        Assert.Contains("r=119", me.Header("RateLimit"), StringComparison.Ordinal); // the warm-up's 100 requests were forgotten
+    }
+
+    [Fact]
     public async Task Webhooks_outbox_dispatch_retry_and_redeliver()
     {
         await api.Reset();

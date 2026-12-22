@@ -6,7 +6,7 @@
 name: aforo-l02
 services:
   sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04@sha256:4402d880dd4c34bfa7d8705e56a86cd6c88da80a1f6bbbe741f999e76264a090
+    image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer
@@ -30,6 +30,7 @@ services:
       AFORO_JWT_PRIVATE_KEY_FILE: /run/secrets/jwt_key
       OTEL_EXPORTER_OTLP_ENDPOINT: ${AFORO_OTLP_ENDPOINT:-} # http://jaeger:4317 with the full profile (D7)
       OTEL_SERVICE_NAME: aforo-l02
+      AFORO_WARMUP: ${AFORO_WARMUP:-true} # readiness warm-up (ADR 0008); false only to measure without it
     env_file: [deploy/secrets/api.env] # AFORO_DB_URL with the SQL Server connection string (D1)
     secrets: [webhook_key, jwt_key]
     read_only: true
@@ -37,12 +38,13 @@ services:
     mem_limit: 1g
     restart: unless-stopped # resilience, not a fix: a crashed API comes back (ADR 0007, E024)
     ports: ["127.0.0.1:20280:8080"]
-    healthcheck:
+    healthcheck: # /readyz: 503 until the warm-up has run (ADR 0008), so `up --wait` and depends_on see a warm API
       test: ["CMD", "./aforo", "healthcheck"]
       interval: 5s
       timeout: 5s
       retries: 30
       start_period: 10s
+      start_interval: 1s
   jaeger:
     profiles: [full]
     image: jaegertracing/jaeger:2.11.0@sha256:b585df1b6299bbbd16bf7c679da30389349736e4b6bc8f4f500142a75bf26ca8

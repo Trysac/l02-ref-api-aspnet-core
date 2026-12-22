@@ -7,11 +7,12 @@ WSL2 backend). Every figure below was measured in this run; anything not run say
 
 | Use | Image |
 |---|---|
-| SQL Server 2022 Developer (compose, Testcontainers) | `mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04@sha256:4402d880dd4c34bfa7d8705e56a86cd6c88da80a1f6bbbe741f999e76264a090` |
-| Build stage | `mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:1c547a334138af68cb39bc40ac7cb312d805818994691ac7bd4548340947a0fa` |
+| SQL Server 2022 Developer (compose, Testcontainers; CU27 `sha256:4402d880…a090` until 2026-12-22) | `mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff` |
+| Build stage (same tag rebuilt by Microsoft; `sha256:1c547a33…a0fa` until 2026-12-22) | `mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e` |
 | Runtime | `mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled-extra@sha256:d423e62cc92855b5bfcd0ddde7d03d11731d5e689ec82f7e93a1756302a400a8` |
 | Jaeger (profile `full`, D7) | `jaegertracing/jaeger:2.11.0@sha256:b585df1b6299bbbd16bf7c679da30389349736e4b6bc8f4f500142a75bf26ca8` |
 | Trivy (D3) | `aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36` |
+| k6 (D6, cold start) | `grafana/k6:1.8.3@sha256:2cd9cd09e4119340a122aaf06f30cf3009c19db23b87954909fba0d3eda58e08` |
 | OWASP ZAP (D4) | `zaproxy/zap-stable:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c` |
 
 The plain `noble-chiseled` runtime (`sha256:b0d2fb52…c2fb`) was tried first and dropped (E019).
@@ -188,6 +189,19 @@ Retried on 2026-12-21 (backlog item 7, ADR 0006), still **blocked**, now for a p
 - Cold start: hit straight at 1,750-2,500/s, every run had p99 1.5-2.3 s (p50 about 330 ms) for
   the whole 20 s, against 168 ms at 1,750/s when stepped up from 250/s. A deployment should warm up
   before taking full traffic (a readiness gate or a ramp at the load balancer; STATE.md).
+
+## Wave 3 (2026-12-22): vulnerabilities and the readiness gate
+
+- Sweep, all severities (docs/security-notes.md has the counts and the residue by ID): NuGet 0;
+  Trivy fs 1 Low (DS-0026) fixed with a Dockerfile HEALTHCHECK; SQL Server 2022-CU27 -> CU28-GDR1
+  (94 -> 19 High); API image 0 Critical, 0 High, 26 Medium (13 IDs, all in the chiseled base, no
+  fix); `Microsoft.Data.SqlClient` pinned to 6.1.8. `make test-sqlserver` 17/17 on CU28-GDR1 with
+  the Testcontainers SQL Server now limited to 2 GiB.
+- Readiness gate (ADR 0008): cold p99 median 719 ms -> 99 ms at 1,000/s (k6 read mix, 3 runs per
+  variant, `scripts/measure_cold_start.py`, docs/measurements/cold-start-1000.json); at 1,750/s
+  both variants were capacity-bound on the shared laptop (2,600 vs 1,914 ms, inconclusive,
+  cold-start-1750.json). This also supersedes the cold-start note in D6 above: the gate is the
+  warm-up that note recommended.
 
 ## D7 — Jaeger
 

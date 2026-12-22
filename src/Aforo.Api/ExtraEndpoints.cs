@@ -225,6 +225,10 @@ public static class ExtraEndpoints
         {
             return Reply.Ok(503, new JsonObject { ["status"] = "down", ["checks"] = new JsonObject { ["shutdown"] = "draining" } });
         }
+        if (!app.Warm)
+        {
+            return Reply.Ok(503, new JsonObject { ["status"] = "down", ["checks"] = new JsonObject { ["warmup"] = "pending" } });
+        }
         var store = await app.Store.PingAsync(r.Ct).ConfigureAwait(false);
         var outbox = app.DispatcherAlive();
         var ok = store && outbox;

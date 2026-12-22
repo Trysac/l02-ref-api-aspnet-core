@@ -30,7 +30,7 @@ builder.WebHost.ConfigureKestrel(k => k.AddServerHeader = false);
 builder.Logging.ClearProviders().AddSimpleConsole(o => o.SingleLine = true);
 builder.Host.ConfigureHostOptions(o => o.ShutdownTimeout = TimeSpan.FromSeconds(15));
 
-var store = Store.Open(settings.DbPath);
+var store = Store.Open(settings.DbPath, settings.Warmup ? settings.WarmupPool : 0); // the warm-up pool stays as Min Pool Size (ADR 0008)
 await store.InitializeAsync(fresh: settings.TestMode).ConfigureAwait(false); // test mode starts from a fresh seed
 var seed = Contract.LoadSeed();
 var metrics = new AforoMetrics(() =>
@@ -72,8 +72,17 @@ if (settings.TestMode)
 }
 var dispatcher = new Dispatcher(app);
 builder.Services.AddSingleton(dispatcher);
+builder.Services.AddSingleton(app); // the warm-up tests drive it through the in-memory host
 builder.Services.AddHostedService(sp => sp.GetRequiredService<Dispatcher>());
 builder.Services.AddHostedService(_ => new Janitor(store, app.Clock, logger));
+if (settings.Warmup)
+{
+    builder.Services.AddHostedService(sp => new WarmupService(app, sp.GetRequiredService<IHostApplicationLifetime>()));
+}
+else
+{
+    app.MarkWarm(); // AFORO_WARMUP=false: ready as soon as the store answers (ADR 0008)
+}
 
 var web = builder.Build();
 web.Lifetime.ApplicationStopping.Register(app.Drain);

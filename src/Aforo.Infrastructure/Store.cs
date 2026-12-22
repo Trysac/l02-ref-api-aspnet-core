@@ -50,6 +50,7 @@ public sealed class Store : IAsyncDisposable
         IsSqlServer = true;
         Path = "";
         Description = $"sqlserver:{cs.DataSource}/{cs.InitialCatalog}"; // never the password
+        MinPoolSize = cs.MinPoolSize;
         options = new DbContextOptionsBuilder<SqlServerAforoDb>()
             .UseSqlServer(cs.ConnectionString)
             .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
@@ -68,10 +69,55 @@ public sealed class Store : IAsyncDisposable
     public static bool IsSqlServerUrl(string url) =>
         url is not null && url.TrimStart().StartsWith("Server=", StringComparison.OrdinalIgnoreCase);
 
-    public static Store Open(string url)
+    /// <summary>
+    /// Opens the store. minPool (SQL Server only) becomes the pool's Min Pool Size unless the
+    /// connection string sets one, so the connections the warm-up opens are kept (ADR 0008).
+    /// </summary>
+    public static Store Open(string url, int minPool = 0)
     {
         ArgumentNullException.ThrowIfNull(url);
-        return IsSqlServerUrl(url) ? new Store(new SqlConnectionStringBuilder(url)) : new Store(url);
+        if (!IsSqlServerUrl(url))
+        {
+            return new Store(url);
+        }
+        var cs = new SqlConnectionStringBuilder(url);
+        if (minPool > 0 && !cs.ShouldSerialize("Min Pool Size"))
+        {
+            cs.MinPoolSize = Math.Min(minPool, cs.MaxPoolSize);
+        }
+        return new Store(cs);
+    }
+
+    /// <summary>The pool's Min Pool Size on SQL Server; 0 on SQLite.</summary>
+    public int MinPoolSize { get; private init; }
+
+    /// <summary>
+    /// Opens n SQL Server connections at once and returns them to the pool (ADR 0008), so the first
+    /// burst of traffic does not wait on logins; each runs a trivial query. No-op on SQLite.
+    /// </summary>
+    public async Task<int> WarmPoolAsync(int n, CancellationToken ct = default)
+    {
+        if (!IsSqlServer || n <= 0)
+        {
+            return 0;
+        }
+        var contexts = Enumerable.Range(0, n).Select(_ => NewContext()).ToList();
+        try
+        {
+            await Task.WhenAll(contexts.Select(async db =>
+            {
+                await db.Database.OpenConnectionAsync(ct).ConfigureAwait(false);
+                await db.Database.ExecuteSqlRawAsync("SELECT 1", ct).ConfigureAwait(false);
+            })).ConfigureAwait(false);
+            return n;
+        }
+        finally
+        {
+            foreach (var db in contexts)
+            {
+                await db.DisposeAsync().ConfigureAwait(false);
+            }
+        }
     }
 
     /// <summary>

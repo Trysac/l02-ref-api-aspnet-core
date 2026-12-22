@@ -70,7 +70,7 @@ def one(image: str) -> dict[str, float]:
 
 
 def main() -> int:
-    result: dict[str, object] = {"store": "SQL Server 2022 CU27 (compose)", "runs": 5, "variants": {}}
+    result: dict[str, object] = {"store": "SQL Server 2022 CU28-GDR1 (compose)", "runs": 5, "variants": {}}
     for variant, image in VARIANTS.items():
         runs = [one(image) for _ in range(5)]
         size = int(docker("image", "inspect", image, "--format", "{{.Size}}"))

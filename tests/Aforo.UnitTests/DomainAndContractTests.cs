@@ -265,6 +265,48 @@ public sealed class PolicyReportTests
     }
 
     [Fact]
+    public async Task Warmup_settings_pool_and_self_url()
+    {
+        var on = Settings.FromEnv(k => k == "AFORO_TEST_MODE" ? "true" : null);
+        Assert.True(on.Warmup);
+        Assert.Equal(Settings.DefaultWarmupPool, on.WarmupPool);
+        var off = Settings.FromEnv(k => k switch { "AFORO_TEST_MODE" => "true", "AFORO_WARMUP" => "FALSE", "AFORO_WARMUP_POOL" => "0", _ => null });
+        Assert.False(off.Warmup);
+        Assert.Equal(0, off.WarmupPool);
+        Assert.Throws<InvalidOperationException>(() => Settings.FromEnv(k => k switch { "AFORO_TEST_MODE" => "true", "AFORO_WARMUP_POOL" => "101", _ => null }));
+        Assert.Throws<InvalidOperationException>(() => Settings.FromEnv(k => k switch { "AFORO_TEST_MODE" => "true", "AFORO_WARMUP_POOL" => "many", _ => null }));
+
+        Assert.Equal("http://127.0.0.1:8080/", Warmup.SelfUrl("0.0.0.0", 8080).ToString());
+        Assert.Equal("http://127.0.0.1:20280/", Warmup.SelfUrl("127.0.0.1", 20280).ToString());
+        Assert.Equal("http://[::1]:8080/", Warmup.SelfUrl("::1", 8080).ToString());
+        var routes = Warmup.HotRoutes("o", null);
+        Assert.Equal(5, routes.Count);
+        Assert.Contains("/api/v1/orgs/o/events/00000000-0000-0000-0000-000000000000/availability", routes);
+        Assert.True(routes.Count * Warmup.RoundsPerRoute < 120); // stays under the per-user quota
+
+        const string Cs = "Server=db,1433;Database=aforo;User Id=sa;Password=not-a-real-one;TrustServerCertificate=True";
+        await using (var pooled = Store.Open(Cs, minPool: 16))
+        {
+            Assert.Equal(16, pooled.MinPoolSize);
+        }
+        await using (var explicitMin = Store.Open(Cs + ";Min Pool Size=3", minPool: 16))
+        {
+            Assert.Equal(3, explicitMin.MinPoolSize); // the operator's value wins
+        }
+        await using (var lite = Store.Open("x.db", minPool: 16))
+        {
+            Assert.Equal(0, lite.MinPoolSize);
+            Assert.Equal(0, await lite.WarmPoolAsync(16, TestContext.Current.CancellationToken)); // SQLite: nothing to warm
+        }
+
+        var limiter = new RateLimiter();
+        limiter.Hit("user", "u1", 120);
+        limiter.Hit("user", "u2", 120);
+        limiter.Forget("user", "u1");
+        Assert.Equal(1, limiter.Count);
+    }
+
+    [Fact]
     public async Task Healthcheck_reads_readyz_and_fails_closed()
     {
         Assert.Equal("http://127.0.0.1:9000/readyz", Healthcheck.Target(null, k => k == "AFORO_PORT" ? "9000" : null).ToString());

@@ -1,6 +1,6 @@
 # Aforo API C# ASP.NET Core — state
 
-Last update: 2026-12-21 (wave 2: AOT still blocked (ADR 0006); Dockerfile restore layer kept; D6 max RPS 1,750/s with p99 < 250 ms; E024 closed as not reproducible; restart policy ADR 0007; full conformance 379/379 on the new image)
+Last update: 2026-12-22 (wave 3: vulnerability sweep, 0 Critical/High in the API image; ADR 0006 accepted by delegation; readiness warm-up gate ADR 0008 kept)
 Phase: F6 — Released 1.1.1 (contract 2.0.0); closed in code, remaining items under Falta (Miguel)
 
 ## Estado: CERRADO EN CÓDIGO (2026-12-16)
@@ -18,7 +18,7 @@ Código completo y verificado en local (make ci verde: 339 pruebas registradas, 
 - [ ] Decidir si abrir el issue de la spec sobre capacidad de lista de espera — ver odd/tasks/l02-aforo-api.md L5 — el issue sale con el nombre de Miguel
 
 ## Blocked
-- D5 Native AOT in the Linux image (retried 2026-12-21, ADR 0006): EF Core 10 query precompilation fails on all 75 query sites (context passed as a parameter); ReadyToRun stays. Retry when EF supports it (docs/docker-phase.md)
+- D5 Native AOT in the Linux image (retried 2026-12-21, ADR 0006): EF Core 10 query precompilation fails on all 75 query sites (context passed as a parameter); ReadyToRun stays. Retry when EF supports it (docs/docker-phase.md). Accepted (decision delegated by Miguel, 2026-12-22): rewriting the data layer around an experimental EF feature does not pay off.
 
 ## Next step
 - Retry D5 when an EF Core release precompiles queries on a context passed as a parameter (ADR 0006, Validation).
@@ -26,7 +26,8 @@ Código completo y verificado en local (make ci verde: 339 pruebas registradas, 
 ## Proposals (bigger improvements, not started)
 - Native AOT without waiting for EF: a second, AOT-only data layer (ADO.NET or Dapper.AOT) for SQL Server. Several sessions and two data layers to keep in sync; only worth it if cold start matters in a deployment (today 2,934 ms to ready in the image, most of it migrating and seeding the fresh test database).
 - E024 (closed, not reproducible): one API crash (exit 139, fail-fast inside SqlClient `BuildParamList`) in 18 cold starts at 1,750-2,500/s, none in the 16 runs with full dumps on. `restart: unless-stopped` added (ADR 0007); if it happens again, keep `DOTNET_DbgEnableMiniDump=1` on to catch a dump.
-- Proposal: a warm-up or readiness gate. Cold, the API answers at p99 1.5-2.3 s for the first 20 s under 1,750-2,500/s (168 ms when stepped up). Options: `/readyz` reports ready only after a short self warm-up (a few requests per route and a primed connection pool), or a ramp at the load balancer.
+- Warm-up / readiness gate (wave 3, ADR 0008): done and kept (`/readyz` 503 until the SQL pool is opened to 32 and the five hot read routes ran 20 times each): cold p99 median 719 ms -> 99 ms at 1,000/s; at 1,750/s both variants were capacity-bound on the busy laptop (inconclusive). Next step if a deployment needs more: re-run the 1,750/s set on a quiet machine.
+- Proposal (SQL Server image residue, docs/security-notes.md): 6 High IDs remain in the newest official SQL Server 2022 image (glibc CVE-2026-136270 in Ubuntu 22.04, Go stdlib in Microsoft's `launchpad`/`setnetbr`). The glibc one could be removed with a thin derivative (`FROM` the pinned image, `apt-get install --only-upgrade libc6`), at the cost of building and pinning our own database image; the Go ones only Microsoft can fix. The image is a development dependency bound to 127.0.0.1. Not done: it breaks the "official images only" rule; revisit when Microsoft publishes the next CU/GDR.
 
 ## Blocks
 | Block | Content | Status | Verify |

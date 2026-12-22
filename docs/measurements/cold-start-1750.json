@@ -1,0 +1,101 @@
+{
+  "schema": "aforo-measure.v1",
+  "what": "cold-start latency: stack down -v, up --wait, then straight at RATE (bench/k6-mix.js, 20 s)",
+  "adr": "0008",
+  "runs": [
+    {
+      "warmup": false,
+      "rate": 1750,
+      "upToHealthyS": 18.2,
+      "p50Ms": 507.3,
+      "p95Ms": 1544.3,
+      "p99Ms": 2538.8,
+      "maxMs": 4657.6,
+      "iterations": 18886,
+      "droppedIterations": 16117,
+      "failedChecks": 0,
+      "apiRestarts": 0
+    },
+    {
+      "warmup": true,
+      "rate": 1750,
+      "upToHealthyS": 14.2,
+      "p50Ms": 505.0,
+      "p95Ms": 1183.8,
+      "p99Ms": 1573.5,
+      "maxMs": 2868.3,
+      "iterations": 20785,
+      "droppedIterations": 14217,
+      "failedChecks": 0,
+      "apiRestarts": 0
+    },
+    {
+      "warmup": false,
+      "rate": 1750,
+      "upToHealthyS": 19.0,
+      "p50Ms": 424.5,
+      "p95Ms": 1254.8,
+      "p99Ms": 2717.5,
+      "maxMs": 4961.2,
+      "iterations": 22396,
+      "droppedIterations": 12608,
+      "failedChecks": 0,
+      "apiRestarts": 0
+    },
+    {
+      "warmup": true,
+      "rate": 1750,
+      "upToHealthyS": 16.1,
+      "p50Ms": 471.6,
+      "p95Ms": 1197.3,
+      "p99Ms": 1913.5,
+      "maxMs": 3186.8,
+      "iterations": 21885,
+      "droppedIterations": 13905,
+      "failedChecks": 0,
+      "apiRestarts": 0
+    },
+    {
+      "warmup": false,
+      "rate": 1750,
+      "upToHealthyS": 18.2,
+      "p50Ms": 500.6,
+      "p95Ms": 1555.1,
+      "p99Ms": 2599.6,
+      "maxMs": 4781.1,
+      "iterations": 18644,
+      "droppedIterations": 16371,
+      "failedChecks": 0,
+      "apiRestarts": 0
+    },
+    {
+      "warmup": true,
+      "rate": 1750,
+      "upToHealthyS": 21.4,
+      "p50Ms": 554.1,
+      "p95Ms": 1554.0,
+      "p99Ms": 2783.4,
+      "maxMs": 4627.1,
+      "iterations": 17366,
+      "droppedIterations": 17638,
+      "failedChecks": 0,
+      "apiRestarts": 0
+    }
+  ],
+  "median": {
+    "off": {
+      "upToHealthyS": 18.2,
+      "p50Ms": 500.6,
+      "p95Ms": 1544.3,
+      "p99Ms": 2599.6,
+      "droppedIterations": 16117.0
+    },
+    "on": {
+      "upToHealthyS": 16.1,
+      "p50Ms": 505.0,
+      "p95Ms": 1197.3,
+      "p99Ms": 1913.5,
+      "droppedIterations": 14217.0
+    }
+  }
+}

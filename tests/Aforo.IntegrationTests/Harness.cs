@@ -57,8 +57,9 @@ public sealed class AforoFactory : WebApplicationFactory<Program>
 /// <summary>One SQL Server 2022 container for the whole run, removed when the process exits.</summary>
 internal static class SqlServerContainer
 {
-    // Pinned by digest (docker phase D1); the tag is kept readable next to it.
-    public const string Image = "mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff";
+    // The official 2022-CU28-GDR1 image (pinned by digest in docker/mssql/Dockerfile) with its Ubuntu
+    // packages upgraded; `make test-sqlserver` builds it first (ADR 0009).
+    public const string Image = "aforo-l02-mssql:2022-cu28-gdr1-patched";
 
     public static readonly string? ConnectionString = Start();
 

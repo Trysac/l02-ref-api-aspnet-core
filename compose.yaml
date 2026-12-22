@@ -6,7 +6,9 @@
 name: aforo-l02
 services:
   sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff
+    # The pinned official 2022-CU28-GDR1 image with its Ubuntu packages upgraded (docker/mssql, ADR 0009).
+    build: docker/mssql
+    image: aforo-l02-mssql:2022-cu28-gdr1-patched
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer

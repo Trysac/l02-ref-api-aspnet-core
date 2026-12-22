@@ -7,7 +7,7 @@ WSL2 backend). Every figure below was measured in this run; anything not run say
 
 | Use | Image |
 |---|---|
-| SQL Server 2022 Developer (compose, Testcontainers; CU27 `sha256:4402d880…a090` until 2026-12-22) | `mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff` |
+| SQL Server 2022 Developer, base of `docker/mssql` (its Ubuntu packages upgraded, ADR 0009; CU27 `sha256:4402d880…a090` until 2026-12-22) | `mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff` |
 | Build stage (same tag rebuilt by Microsoft; `sha256:1c547a33…a0fa` until 2026-12-22) | `mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e` |
 | Runtime | `mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled-extra@sha256:d423e62cc92855b5bfcd0ddde7d03d11731d5e689ec82f7e93a1756302a400a8` |
 | Jaeger (profile `full`, D7) | `jaegertracing/jaeger:2.11.0@sha256:b585df1b6299bbbd16bf7c679da30389349736e4b6bc8f4f500142a75bf26ca8` |
@@ -221,6 +221,10 @@ Retried on 2026-12-21 (backlog item 7, ADR 0006), still **blocked**, now for a p
   (acceptance 63, security 148, webhooks 6, race 5, contract 51 with 23,879 generated cases,
   newman 106) in 558 s; API 206 MiB after the run, 0 restarts; warm-up 869 ms (pool 102 ms);
   evidence/2026-12-22/conformance-L02.json (this run replaced the earlier one of the same day).
+- SQL Server dev image with its Ubuntu packages upgraded (`docker/mssql`, ADR 0009 amendment): 35
+  packages, glibc 2.35-0ubuntu3.19; Trivy 15 High [5] / 75 Medium [43] / 24 Low [11] (was 19 [6] /
+  209 [110] / 36 [16]); `make test-sqlserver` 17/17 and a compose smoke pass on it. The 5 High IDs
+  left are Go stdlib inside Microsoft's binaries. Full conformance was not rerun on it.
 
 ## D7 — Jaeger
 

@@ -51,3 +51,27 @@ repo's control, and are listed by ID in docs/security-notes.md. Since 2025 was n
 ## Validation
 
 On each new SQL Server 2022 CU/GDR tag, rescan (`trivy image`), and move the pin if the count drops.
+
+## Amendment (2026-12-22, later): upgrade the official image's own Ubuntu packages
+
+Amended by the main session's clarification: rebuilding an official image only to upgrade its own
+distro packages keeps the base official and pinned and adds nothing from third parties, so it is
+accepted (l04 does the same for PostgreSQL). Option 3 is therefore taken in that narrow form.
+
+- `docker/mssql/Dockerfile`: `FROM` the pinned 2022-CU28-GDR1 digest, `apt-get upgrade` from the
+  Ubuntu archive only (Microsoft's `packages.microsoft.com` list is left out, so `mssql-server` and
+  `mssql-tools18` stay exactly as Microsoft shipped them), back to `USER mssql`, plus the same
+  HEALTHCHECK as compose (Trivy DS-0026). 35 packages upgraded, glibc to 2.35-0ubuntu3.19 (published
+  to jammy-security/jammy-updates on 2026-12-08).
+- Trivy: **15 High [5 IDs], 75 Medium [43], 24 Low [11]**, against 19 [6] / 209 [110] / 36 [16]
+  before. CVE-2026-136270 (glibc) is gone; the 5 High IDs left are the Go standard library inside
+  Microsoft's `launchpad`, `launchpadd` and `setnetbr` (CVE-2026-97044, -97048, -97049, -97050,
+  -97053), which only Microsoft can rebuild.
+- Checks on the patched image: `make test-sqlserver` 17/17 (the Makefile builds the image first;
+  the Testcontainers container keeps its 2 GiB limit); compose smoke on the production-like stack:
+  SQL Server healthy through the new HEALTHCHECK and the compose probe, `/readyz` 200, register 201,
+  login 200, create organization 201.
+- Compose (`build: docker/mssql`) and Testcontainers now use `aforo-l02-mssql:2022-cu28-gdr1-patched`.
+- Cost: one local image build (about 2.4 GB, mostly the official layers) and a rebuild when the
+  pinned digest moves.
+

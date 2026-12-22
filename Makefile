@@ -37,6 +37,7 @@ test: ## Unit and integration tests with the 85 % coverage gate
 	$(PY) scripts/dotnet_test.py
 
 test-sqlserver: ## Integration suite on SQL Server 2022 via Testcontainers.MsSql (docker phase D1; needs Docker)
+	docker build -q -t aforo-l02-mssql:2022-cu28-gdr1-patched docker/mssql
 	AFORO_IT_SQLSERVER=1 TESTCONTAINERS_RYUK_DISABLED=true dotnet test --project tests/Aforo.IntegrationTests -c Release
 
 mutation: ## Stryker.NET on the domain (break at 70 %)

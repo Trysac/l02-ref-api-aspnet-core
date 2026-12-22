@@ -114,6 +114,7 @@ flowchart LR
 | [0004](docs/adr/0004-local-lite-sqlite-and-the-sql-server-design.md) | Local-lite on SQLite with one write gate; SQL Server 2022 in the docker phase |
 | [0005](docs/adr/0005-toolchain-tests-and-operations.md) | Toolchain, test stack (MTP, coverlet.MTP, Stryker) and operations defaults |
 | [0006](docs/adr/0006-native-aot-blocked-by-ef-query-precompilation.md) | Native AOT stays blocked: EF Core 10 cannot precompile queries on a context passed as a parameter; keep ReadyToRun |
+| [0007](docs/adr/0007-restart-policy-in-compose.md) | `restart: unless-stopped` in the production-like compose: resilience, not a fix for E024 |
 
 ## How it was built
 

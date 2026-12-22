@@ -54,6 +54,12 @@ loopback receiver through Docker Desktop, checked; no firewall rule needed).
   (acceptance 63, security 148, webhooks 6, race 5 including the 300-client layer, contract 51,
   newman 106), 8 min 8 s, no reboot; evidence/2026-12-17/conformance-L02.json. Peaks: SQL Server
   1,677 MiB, API 383 MiB, system 70.4 % (three other repos' agents were running at the same time).
+- Full profile on the image built from the restore-layer Dockerfile (2026-12-21, wave 2):
+  **379/379** (acceptance 63, security 148, webhooks 6, race 5, contract 51 with 23,879 generated
+  cases, newman 106), 474 s, API 210 MiB after the run, no restart;
+  evidence/2026-12-21/conformance-L02.json.
+- Restart policy (ADR 0007): `restart: unless-stopped` on `api` and `sqlserver` in `compose.yaml`,
+  so a crashed process comes back; resilience only, E024 keeps its own record.
 - Fast profile (`python scripts/conformance.py --fast` with the two variables above):
   - run 1: 270/273, RACE-01/02/05 failed: a retried SNAPSHOT transaction reused the event object
     the failed attempt had already changed, so the waitlist reached 11 of 10 (E021);
@@ -167,15 +173,21 @@ Retried on 2026-12-21 (backlog item 7, ADR 0006), still **blocked**, now for a p
   in both warm runs** (2,000/s passed once, in run 1); past that the API serves about 1,600/s and the
   rest queues (k6 drops iterations once 600 VUs are busy). API memory under load 140-360 MiB, SQL
   Server about 850 MiB.
-- **Crash found (E024, open):** in run 2 the stack was started straight at 1,750/s without the
+- **Crash found (E024, closed as not reproducible):** in run 2 the stack was started straight at 1,750/s without the
   warm-up steps and the API process died 26 s after start (exit 139, not OOM-killed):
   `Process terminated. UnhandledException` with a single managed frame,
   `Microsoft.Data.SqlClient.SqlCommand.BuildParamList` (SqlClient 6.1.7), via the runtime's
   fallback fail-fast (the exception could not even be described;
   `docs/measurements/api-crash-2026-12-21.log`). Run 3 repeated the same cold start at 1,750/s and
-  did not crash; no other run crashed. Cause not established. compose has no `restart` policy, so
-  the API would stay down; it stays open until it is reproduced with a dump
-  (`DOTNET_DbgEnableMiniDump=1`).
+  did not crash; no other run crashed. Reproduction with full dumps on (`DOTNET_DbgEnableMiniDump=1`,
+  `DOTNET_DbgMiniDumpType=4`, crash report, dump folder bind-mounted): batch A, 8 cold starts
+  straight at 1,750/s, and batch B, 8 cold starts at 2,500/s: **0 crashes, 0 restarts, 0 5xx, no
+  dump**. In all, 1 crash in 18 cold starts and 0 in 13 warm stepped rates: not reproducible, cause
+  not established (no dump of the one crash exists). Closed with two measures that do not claim a
+  fix: `restart: unless-stopped` (ADR 0007), and the cold-start note below.
+- Cold start: hit straight at 1,750-2,500/s, every run had p99 1.5-2.3 s (p50 about 330 ms) for
+  the whole 20 s, against 168 ms at 1,750/s when stepped up from 250/s. A deployment should warm up
+  before taking full traffic (a readiness gate or a ramp at the load balancer; STATE.md).
 
 ## D7 — Jaeger
 

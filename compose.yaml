@@ -12,6 +12,7 @@ services:
       MSSQL_PID: Developer
     env_file: [deploy/secrets/mssql.env] # MSSQL_SA_PASSWORD, never committed
     mem_limit: 2g
+    restart: unless-stopped
     ports: ["127.0.0.1:20283:1433"]
     healthcheck:
       test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
@@ -34,6 +35,7 @@ services:
     read_only: true
     tmpfs: [/tmp]
     mem_limit: 1g
+    restart: unless-stopped # resilience, not a fix: a crashed API comes back (ADR 0007, E024)
     ports: ["127.0.0.1:20280:8080"]
     healthcheck:
       test: ["CMD", "./aforo", "healthcheck"]

@@ -1,6 +1,6 @@
 # Aforo API C# ASP.NET Core — state
 
-Last update: 2026-12-21 (wave 2: AOT still blocked (ADR 0006); Dockerfile restore layer kept; D6 max RPS 1,750/s with p99 < 250 ms; E024 open)
+Last update: 2026-12-21 (wave 2: AOT still blocked (ADR 0006); Dockerfile restore layer kept; D6 max RPS 1,750/s with p99 < 250 ms; E024 closed as not reproducible; restart policy ADR 0007; full conformance 379/379 on the new image)
 Phase: F6 — Released 1.1.1 (contract 2.0.0); closed in code, remaining items under Falta (Miguel)
 
 ## Estado: CERRADO EN CÓDIGO (2026-12-16)
@@ -25,7 +25,8 @@ Código completo y verificado en local (make ci verde: 339 pruebas registradas, 
 
 ## Proposals (bigger improvements, not started)
 - Native AOT without waiting for EF: a second, AOT-only data layer (ADO.NET or Dapper.AOT) for SQL Server. Several sessions and two data layers to keep in sync; only worth it if cold start matters in a deployment (today 2,934 ms to ready in the image, most of it migrating and seeding the fresh test database).
-- E024 (open): one API crash (exit 139, fail-fast inside SqlClient `BuildParamList`) when the stack was hit cold at 1,750/s; not reproduced in a second try. Reproduce with a mini dump before relying on the image under heavy load.
+- E024 (closed, not reproducible): one API crash (exit 139, fail-fast inside SqlClient `BuildParamList`) in 18 cold starts at 1,750-2,500/s, none in the 16 runs with full dumps on. `restart: unless-stopped` added (ADR 0007); if it happens again, keep `DOTNET_DbgEnableMiniDump=1` on to catch a dump.
+- Proposal: a warm-up or readiness gate. Cold, the API answers at p99 1.5-2.3 s for the first 20 s under 1,750-2,500/s (168 ms when stepped up). Options: `/readyz` reports ready only after a short self warm-up (a few requests per route and a primed connection pool), or a ramp at the load balancer.
 
 ## Blocks
 | Block | Content | Status | Verify |

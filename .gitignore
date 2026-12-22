@@ -13,3 +13,4 @@ deploy/secrets/
 .vs/
 design-time.db*
 artifacts/
+__pycache__/

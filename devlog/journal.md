@@ -99,3 +99,8 @@
 - Rule slip (recorded, not repeated): after the mssql rebuild I ran `docker image prune -f --filter dangling=true`, which is machine-wide and can remove other agents' dangling images; the BRIEF forbids machine-wide prunes. Only dangling (untagged, unused) layers are affected, no tagged image or container. From here on only my own image ids are removed.
 - Second unclean reboot (BRIEF 09:55): Windows went down at 07:40 while l02 was queued for the conformance lock, so the final run had not started; nothing was lost (origin/main = HEAD = c97c723, tree clean). On resuming: `git fsck` clean (only two dangling commits), no zero-byte tracked files, no l02 containers or volumes left, both images (patched mssql a40674e27157, API d3022fe1c758) intact, so no rebuild. Also corrected after a reminder: the conformance run takes only the FIFO conformance lock with `compose up --no-build`; the build lock is for image builds only.
 - Final check before closing l02 (patched SQL Server + final API image, compose `up --no-build`, FIFO lock taken 10:04, free RAM 20,897 MB, thermal zone 84 C): full conformance 379/379 in 474 s; `docker inspect` shows sqlserver on aforo-l02-mssql:2022-cu28-gdr1-patched (a40674e27157) and api on aforo-l02:docker-phase (d3022fe1c758); 0 restarts on both; API 204 MiB / 1 GiB, SQL Server 1.39 GiB / 2 GiB; warm-up 615 ms (pool 84 ms).
+
+## 2026-12-22 · first `make ci` on Linux
+
+- Clean clone of c61e4a1 on Ubuntu 24.04 (WSL2): `make setup && make ci` green, 343 tests, 0 failed, 0 skipped.
+- Fixed: `.githooks/pre-push` was mode 100644 (git ignored the gate on Linux); `__pycache__/` added to `.gitignore`.

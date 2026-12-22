@@ -9,7 +9,7 @@ Código completo y verificado en local (make ci verde: 339 pruebas registradas, 
 
 ## Falta (Miguel)
 
-- [ ] CI en Linux — ejecutar `make setup && make ci` en una máquina Linux — no hay WSL Ubuntu en el PC principal y no se usa Actions
+- [x] CI en Linux — `make setup && make ci` en verde el 2026-12-22 sobre c61e4a1 (clon limpio, Ubuntu 24.04 en WSL2, .NET SDK 10.0.403): 343 pruebas (70 .NET + 273 de conformidad), 0 fallos, 0 omitidas; la suite de SQL Server (`make test-sqlserver`, Docker) no se ejecutó
 - [x] Escaneo Trivy de la imagen y del repositorio — hecho 2026-12-17: 0 High/Critical en imagen y repo (docs/docker-phase.md)
 - [ ] Fase Docker — autorizada 2026-12-17; D1, D3, D4 y D7 hechos; D2 con conformidad completa 379/379 sobre SQL Server (tras el límite de WSL); D6 con arranque y estampida de 300 medidos; D5 blocked (reintentado 2026-12-21, ADR 0006: el modelo compilado se genera, pero el precompilador de consultas de EF Core 10 falla en las 75 consultas porque el contexto llega como parámetro; se mantiene ReadyToRun).
 - [ ] Revisión independiente pendiente — la lanza la sesión padre; este repo no incluye `docs/review/independent-review-*.md` — la revisión debe venir de un revisor distinto

@@ -6,7 +6,7 @@ Código completo y verificado en local (make ci verde: 339 pruebas registradas, 
 
 ## Falta (Miguel)
 
-- [ ] CI en Linux — ejecutar `make setup && make ci` en una máquina Linux — no hay WSL Ubuntu en el PC principal y no se usa Actions
+- [x] CI en Linux — `make setup && make ci` en verde el 2026-12-22 sobre c61e4a1 (clon limpio, Ubuntu 24.04 en WSL2, .NET SDK 10.0.403): 343 pruebas (70 .NET + 273 de conformidad), 0 fallos, 0 omitidas; la suite de SQL Server (`make test-sqlserver`, Docker) no se ejecutó
 - [ ] Escaneo Trivy de la imagen y del repositorio — `docker build -t aforo-l02 . && docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image aforo-l02` — requiere Docker y su autorización
 - [ ] Fase Docker: SQL Server 2022, imagen, ZAP, AOT en Linux y bench con SQL Server — ver odd/tasks/docker-phase.md D1-D7 — autorización de ejecución de contenedores de larga duración
 - [ ] Revisión independiente pendiente — la lanza la sesión padre; este repo no incluye `docs/review/independent-review-*.md` — la revisión debe venir de un revisor distinto

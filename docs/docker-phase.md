@@ -209,7 +209,10 @@ Retried on 2026-12-21 (backlog item 7, ADR 0006), still **blocked**, now for a p
   (`python scripts/zap_scan.py`, docs/measurements/zap-2026-12-22.json): 156 URLs, **0 High,
   0 Medium, 1 Low** (Cross-Origin-Resource-Policy, 90004: 5 instances in the JSON report, "x 6" in the WARN line),
   4 informational; FAIL 0, WARN 1, PASS 119. Same counts as D4 on 2026-12-17 (0/0/1, PASS 119).
-  The scan is now a script (it was run by hand in D4).
+  The scan is now a script (it was run by hand in D4). Then every response got
+  `Cross-Origin-Resource-Policy: same-origin` (E028; the spec enables no CORS, §3.7, and the calendar
+  feed is read by calendar clients, not embedded cross-origin by browsers): rerun **0 High,
+  0 Medium, 0 Low**, 4 informational, FAIL 0, WARN 0, PASS 120 (zap-2026-12-22-corp.json).
 - Full conformance on the final wave 3 image (SqlClient 6.1.8, warm-up on, SQL Server
   2022-CU28-GDR1, compose test stack): **379/379** (acceptance 63, security 148, webhooks 6,
   race 5, contract 51 with 23,879 generated cases, newman 106) in 530 s; API 222 MiB after the

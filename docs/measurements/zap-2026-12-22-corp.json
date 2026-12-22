@@ -1,0 +1,42 @@
+{
+  "schema": "aforo-measure.v1",
+  "what": "ZAP 2.17.1 API scan, authenticated, production-like compose stack",
+  "date": "2026-12-22",
+  "exit": 0,
+  "summary": [
+    "Total of 156 URLs",
+    "FAIL-NEW: 0\tFAIL-INPROG: 0\tWARN-NEW: 0\tWARN-INPROG: 0\tINFO: 0\tIGNORE: 0\tPASS: 120"
+  ],
+  "alerts": {
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "informational": 4
+  },
+  "list": [
+    {
+      "pluginId": "100000",
+      "name": "A Client Error response code was returned by the server",
+      "risk": "informational",
+      "instances": 183
+    },
+    {
+      "pluginId": "10024",
+      "name": "Information Disclosure - Sensitive Information in URL",
+      "risk": "informational",
+      "instances": 1
+    },
+    {
+      "pluginId": "10049",
+      "name": "Non-Storable Content",
+      "risk": "informational",
+      "instances": 5
+    },
+    {
+      "pluginId": "10111",
+      "name": "Authentication Request Identified",
+      "risk": "informational",
+      "instances": 1
+    }
+  ]
+}

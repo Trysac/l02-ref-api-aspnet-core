@@ -8,7 +8,7 @@ Scans run on the closure checkout (fresh clone of `main`), from the main PC.
 | semgrep 1.180.0 `p/default` | whole tree | 11 findings: 1 fixed, 10 accepted below |
 | NuGet audit (`dotnet restore`, `NuGetAuditMode=all`) and `dotnet list package --vulnerable --include-transitive` | all 5 projects, direct and transitive | 1 advisory found, fixed; clean after the fix |
 | osv-scanner 2.6.0 | not usable: central package management without a lockfile, it found 0 packages | replaced by the two NuGet checks above |
-| OWASP ZAP 2.17.1 API scan, authenticated (`scripts/zap_scan.py`) | production-like compose stack, 2026-12-22 (docs/measurements/zap-2026-12-22.json) | 0 High, 0 Medium, 1 Low (CORP header, 90004), the same as on 2026-12-17 |
+| OWASP ZAP 2.17.1 API scan, authenticated (`scripts/zap_scan.py`) | production-like compose stack, 2026-12-22 (docs/measurements/zap-2026-12-22.json) | before: 0 High, 0 Medium, 1 Low (CORP header, 90004), as on 2026-12-17; after `Cross-Origin-Resource-Policy: same-origin` (E028): **0 High, 0 Medium, 0 Low**, PASS 120 (zap-2026-12-22-corp.json) |
 | Trivy (image, config) | not run at closure | run in the docker phase (docs/docker-phase.md D3) and in the wave 3 sweep below |
 
 ## Fixed

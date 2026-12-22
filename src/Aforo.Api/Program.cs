@@ -104,6 +104,8 @@ web.Use(async (http, next) =>
 {
     // Every response carries both (spec §3.7).
     http.Response.Headers.XContentTypeOptions = "nosniff";
+    // CORS is not enabled (spec §3.7), so no browser page of another origin may embed a response (ZAP 90004).
+    http.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
     http.Response.Headers["X-Request-Id"] = HttpPipeline.RequestId(http.Request.Headers["X-Request-Id"].ToString());
     if (http.Request.Path == "/metrics" && !HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method))
     {

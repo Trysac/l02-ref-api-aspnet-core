@@ -35,6 +35,8 @@ public sealed class ApiFlowTests(AforoFactory factory)
         Assert.Equal("application/problem+json", unknown.Message.Content.Headers.ContentType!.MediaType);
         Assert.NotNull(unknown.Header("X-Request-Id"));
         Assert.Equal("nosniff", unknown.Header("X-Content-Type-Options"));
+        Assert.Equal("same-origin", unknown.Header("Cross-Origin-Resource-Policy"));
+        Assert.Equal("same-origin", metrics.Header("Cross-Origin-Resource-Policy")); // also on the exporter's route
 
         var wrongMethod = await api.Send("DELETE", "/api/v1/me");
         Assert.Equal(405, wrongMethod.Status);

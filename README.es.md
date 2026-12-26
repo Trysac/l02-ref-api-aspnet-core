@@ -2,13 +2,13 @@
 
 [English](README.md)
 
-> **Repos relacionados.** El contrato y su suite de conformidad viven en [r1-aforo-spec](https://github.com/Trysac/r1-aforo-spec),
-> que lista las demás implementaciones de Aforo. Esos repos están pendientes de publicar: sus enlaces
-> pueden dar 404 hasta que sean públicos.
+> **El contrato aún no es público.** Vive con su suite de conformidad en `r1-aforo-spec`, por ahora un repositorio
+> privado: sus enlaces dan 404, y los comandos que lo descargan (`make setup`, los perfiles de conformidad) solo
+> le funcionan al dueño. Los resultados de abajo salen de corridas locales, con su evidencia en este repositorio.
 
-![conformance](https://img.shields.io/badge/aforo%20conformance-344%2F344-brightgreen)
+![conformance](https://img.shields.io/badge/aforo%20conformance-379%2F379-brightgreen)
 ![coverage](https://img.shields.io/badge/coverage-97%25-brightgreen)
-![mutation](https://img.shields.io/badge/mutation%20(domain)-84%25-brightgreen)
+![mutation](https://img.shields.io/badge/mutation%20(domain)-97.7%25-brightgreen)
 ![dotnet](https://img.shields.io/badge/.NET-10%20LTS-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
